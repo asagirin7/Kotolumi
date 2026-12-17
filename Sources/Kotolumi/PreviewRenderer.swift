@@ -1220,7 +1220,7 @@ enum PreviewRenderer {
         }
     }
 
-    private static func makeModel(trusted: Bool) -> AppModel {
+    static func makeModel(trusted: Bool) -> AppModel {
         let model = AppModel(settings: previewSettings(), store: nil)
         model.accessibilityTrusted = trusted
         let titles = [
@@ -1252,7 +1252,7 @@ enum PreviewRenderer {
         return model
     }
 
-    private static func main(_ model: AppModel, glow: Double = 0.1) -> some View {
+    static func main(_ model: AppModel, glow: Double = 0.1) -> some View {
         MainView().environmentObject(model).environmentObject(model.settings).environment(\.glowPhase, glow)
     }
 

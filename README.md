@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/hero.png" alt="Kotolumi — 選んで、押すだけ。 Select. Press. Understood." width="100%"></p>
+
 # Kotolumi
 
 選んだ文字をショートカット 1 つで訳す、Mac のメニューバー常駐アプリです。訳すのは、手元の Claude Code・Codex の CLI か、自分で登録したローカルのモデルです。
@@ -12,6 +14,13 @@ A Mac app that translates the selected text with a single shortcut, using your o
 - **履歴**: 訳したものは左の列に日付ごとに並びます(残す期間は設定で 1 日・7 日(既定)・30 日・90 日・無期限・残さない から選べます。ピン留めしたものは残ります)
 - **モデルを選べる**: Claude(`claude` CLI)・Codex(`codex` CLI)から選べます。ローカルのモデルは、設定の「モデル」→「ローカルモデルを追加」で自分で登録します(`mlx_lm.server` で動かすモデルか、手元で動いている OpenAI 互換のサーバー)。アプリにモデルは入っていません
 - 訳す先の言語・ショートカット・外観は設定で変えられます
+
+<p align="center">
+  <img src="docs/images/shot-literal-dark.png" alt="そのままの訳(ダーク)" width="49%">
+  <img src="docs/images/shot-plain-light.png" alt="やさしくの訳(ライト)" width="49%">
+</p>
+<p align="center"><img src="docs/images/shot-settings-light.png" alt="設定" width="62%"></p>
+<p align="center"><sub>左: そのままの訳(ダーク) / 右: やさしく(ライト) / 下: 設定</sub></p>
 
 ## 動く環境
 
@@ -83,6 +92,13 @@ swift test
 - **History** in the sidebar, grouped by day (kept for 7 days by default — choose 1, 7, 30 or 90 days, forever, or not at all in Settings; pinned items stay)
 - **Choose the model**: Claude (`claude` CLI) or Codex (`codex` CLI). Local models are added by you in Settings → Models → “ローカルモデルを追加” (Add local model): a model run by `mlx_lm.server`, or an OpenAI-compatible server already running. No model is bundled with the app
 - Target language, shortcuts and appearance can be changed in Settings
+
+<p align="center">
+  <img src="docs/images/shot-literal-dark.png" alt="Faithful translation (dark)" width="49%">
+  <img src="docs/images/shot-plain-light.png" alt="Plain-language version (light)" width="49%">
+</p>
+<p align="center"><img src="docs/images/shot-settings-light.png" alt="Settings" width="62%"></p>
+<p align="center"><sub>Left: faithful translation (dark) / Right: plain-language version (light) / Bottom: Settings. The UI is in Japanese.</sub></p>
 
 ### Requirements
 

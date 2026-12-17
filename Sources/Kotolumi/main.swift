@@ -17,6 +17,14 @@ if let i = arguments.firstIndex(of: "--render-preview"), i + 1 < arguments.count
     }
     exit(0)
 }
+if let i = arguments.firstIndex(of: "--readme-art"), i + 2 < arguments.count {
+    // --readme-art <出力先> <app-icon.svg>  README の画像(スクショ・サムネ)を書き出して終える
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        ReadmeArt.render(to: URL(fileURLWithPath: arguments[i + 1]), icon: URL(fileURLWithPath: arguments[i + 2]))
+    }
+    exit(0)
+}
 if let i = arguments.firstIndex(of: "--attach-test"), i + 1 < arguments.count {
     app.setActivationPolicy(.prohibited)
     MainActor.assumeIsolated {
