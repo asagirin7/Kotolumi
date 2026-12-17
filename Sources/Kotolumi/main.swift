@@ -1,0 +1,488 @@
+import AppKit
+import Combine
+import SwiftUI
+import TranslateCore
+
+// Kotolumi: 選んだ文字をショートカットで訳す常駐アプリ(Dock には出ない。メニューバーは設定で出せる)。
+//   --render-preview <dir>  画面を PNG に書き出して終える(窓は出さない)
+//   --render-icon <svg> <iconset> <png> [<menubar.svg> <png>]  アプリのアイコンを SVG から各サイズに描いて終える
+
+let arguments = CommandLine.arguments
+let app = NSApplication.shared
+
+if let i = arguments.firstIndex(of: "--render-preview"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        PreviewRenderer.renderAll(to: URL(fileURLWithPath: arguments[i + 1]))
+    }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--attach-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        PreviewRenderer.attachTest(to: URL(fileURLWithPath: arguments[i + 1]))
+    }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--rich-copy-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.richCopyTest(to: arguments[i + 1]) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--tab-width-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.tabWidthTest(to: arguments[i + 1]) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--cursor-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.cursorTest(to: arguments[i + 1]) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--anim-frames-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.animFramesTest(to: URL(fileURLWithPath: arguments[i + 1])) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--expand-frames-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        PreviewRenderer.expandFramesTest(to: URL(fileURLWithPath: arguments[i + 1]))
+    }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--input-layout-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        PreviewRenderer.inputLayoutTest(to: arguments[i + 1])
+    }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--click-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.clickTest(to: arguments[i + 1]) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--followup-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.followUpTest(to: arguments[i + 1], models: Array(arguments[(i + 2)...])) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--models-test"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { PreviewRenderer.modelsTest(to: arguments[i + 1]) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--render-icon"), i + 3 < arguments.count {
+    // --render-icon <app-icon.svg> <iconset のフォルダ> <1024 の png> [<menubar.svg> <見本の png>]
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        let a = arguments
+        PreviewRenderer.renderIcon(svg: URL(fileURLWithPath: a[i + 1]), iconset: URL(fileURLWithPath: a[i + 2]), png: URL(fileURLWithPath: a[i + 3]),
+                                   menubarSVG: i + 4 < a.count ? URL(fileURLWithPath: a[i + 4]) : nil,
+                                   menubarPreview: i + 5 < a.count ? URL(fileURLWithPath: a[i + 5]) : nil)
+    }
+    exit(0)
+}
+
+if let i = arguments.firstIndex(of: "--ax-probe"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    AXProbe.run(output: arguments[i + 1], appNames: Array(arguments[(i + 2)...]))
+    exit(0)
+}
+
+if let i = arguments.firstIndex(of: "--ax-input"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    AXCaretProbe.runLayout(output: arguments[i + 1])
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--ax-caret"), i + 1 < arguments.count {
+    app.setActivationPolicy(.prohibited)
+    AXCaretProbe.run(output: arguments[i + 1], text: i + 2 < arguments.count ? arguments[i + 2] : nil)
+    exit(0)
+}
+
+if let i = arguments.firstIndex(of: "--ax-window-experiment"), i + 1 < arguments.count {
+    app.setActivationPolicy(.accessory)
+    MainActor.assumeIsolated { AXWindowExperiment.run(output: arguments[i + 1]) }
+    exit(0)
+}
+
+let delegate = MainActor.assumeIsolated { AppDelegate() }
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    let settings = AppSettings()
+    lazy var model = AppModel(settings: settings, store: HistoryStore(fileURL: HistoryStore.defaultURL))
+    private var statusItem: NSStatusItem?
+    private var mainWindow: NSWindow?
+    private var escMonitor: Any?
+    private var clickMonitor: Any?
+    private var copyMonitor: Any?
+    private var lastCopyAt: Date?
+    private var capturing = false
+    private var appearanceSink: AnyCancellable?
+    private var menuBarSink: AnyCancellable?
+
+    /// ログイン項目として起こされた(このときは窓を出さない)
+    private var launchedAtLogin = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEOpenApplication,
+           event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem {
+            launchedAtLogin = true
+        }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        buildMainMenu()
+        // メニューバーのアイコンは設定でオンのときだけ。切り替えたらすぐ出し入れする
+        menuBarSink = settings.$showInMenuBar.removeDuplicates().sink { [weak self] show in
+            self?.setStatusItemVisible(show)
+        }
+        model.startPurgeTimer()
+        model.watchDayChange()
+        HotKeyCenter.shared.onPress = { [weak self] id in
+            switch id {
+            case .translate: self?.hotKeyPressed()
+            case .openWindow: self?.toggleMainWindow()
+            case .imageTranslate: self?.startImageCapture()
+            }
+        }
+        model.requestImageCapture = { [weak self] in self?.startImageCapture() }
+        // 外観(自動 / ライト / ダーク)はすぐに効かせる
+        appearanceSink = settings.$appearanceRaw.sink { raw in
+            NSApp.appearance = (AppearanceMode(rawValue: raw) ?? .auto).nsAppearance
+        }
+        model.registerHotKeys()
+        model.prepareLocalModelIfNeeded()
+        model.refreshModels()
+        AppUpdater.shared.start()
+
+        // Finder や Spotlight から開いたら窓を出す(Dock にもメニューバーにも出ないので、ショートカットを忘れたときの戻り道)。
+        // 裏で起こされたとき(open -g・ログイン時)は前に来ないので出さない
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, !self.launchedAtLogin else { return }
+            if NSApp.isActive { self.showMainWindow() }
+        }
+
+        // ⌘C 連打: ほかのアプリで ⌘C を 2 回続けて押したら、コピーされた文字を訳す(アクセシビリティの許可が要る)
+        copyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 8, !event.isARepeat,
+                  event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command
+            else { return }
+            Task { @MainActor in self?.copyPressed() }
+        }
+
+        // 入力欄の外をクリックしたら、入力欄のフォーカスを外す(押したものの動きはそのまま)
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            guard let self, let w = event.window, w === self.mainWindow, w.firstResponder is SubmitTextView,
+                  let content = w.contentView else { return event }
+            let p = content.convert(event.locationInWindow, from: nil)
+            let top = CGPoint(x: p.x, y: content.isFlipped ? p.y : content.bounds.height - p.y)
+            // 上の入力欄・追加で質問する欄の外を押したら外す。押した先が別の入力欄ならそちらに移るだけ
+            if !self.model.inputBoxFrame.contains(top), !self.model.followUpBoxFrame.contains(top) {
+                let before = w.firstResponder
+                DispatchQueue.main.async {
+                    if w.firstResponder === before { w.makeFirstResponder(nil) }
+                }
+            }
+            return event
+        }
+
+        escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // プルダウンの一覧が開いていれば、キーはその一覧が受ける(上下・↩・esc)
+            if FloatLayer.anyPopupOpen { return event }
+            // 何にもフォーカスが無いときに Enter を押したら、上の入力欄に移る
+            // 設定を開いているときの esc は設定を閉じる(ショートカットの記録中なら記録だけやめる。記録の側が受ける)
+            if event.keyCode == 53, let self, self.model.showingSettings, let w = self.mainWindow, w.isKeyWindow {
+                if self.model.recordingShortcut { return event }
+                self.model.closeSettings()
+                return nil
+            }
+            if event.keyCode == 36 || event.keyCode == 76, let self, let w = self.mainWindow, w.isKeyWindow, w.attachedSheet == nil,
+               !self.model.showingSettings,
+               event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+               !(w.firstResponder is NSText), !(w.firstResponder is NSTextView) {
+                self.model.focusInputTick += 1
+                return nil
+            }
+            if event.keyCode == 53, let self, let w = self.mainWindow, w.isKeyWindow {
+                // 書いている途中なら、まずフォーカスだけ外す。もう一度で窓をしまう
+                if w.firstResponder is SubmitTextView {
+                    if let tv = w.firstResponder as? SubmitTextView, tv.hasMarkedText() { return event }
+                    w.makeFirstResponder(nil)
+                } else {
+                    self.hideMainWindow()
+                }
+                return nil
+            }
+            return event
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        model.persist()
+        model.shutdown()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return true
+    }
+
+    // MARK: 貼り付け
+
+    /// どの入力欄にもフォーカスが無いときの ⌘V(responder chain の最後にここへ来る)。
+    /// 画像なら上の入力欄に添え、文字なら上の入力欄に移って貼る
+    @objc func paste(_ sender: Any?) {
+        guard let w = mainWindow, w.isKeyWindow else { return }
+        if model.addAttachments(from: .general) { return }
+        model.focusInputTick += 1
+        DispatchQueue.main.async {
+            if let tv = w.firstResponder as? SubmitTextView { tv.paste(sender) }
+        }
+    }
+
+    // MARK: ショートカット
+
+    private func hotKeyPressed() {
+        // 窓が一番前にあるときに押したら、しまって前のアプリに戻す(後ろにあるだけなら、ほかのアプリで選んだ文字を訳す)
+        if isMainWindowFrontmost {
+            hideMainWindow()
+            return
+        }
+        Task { @MainActor in
+            // 前のアプリが前にいるうちに選ばれた文字を読む
+            await model.translateSelection()
+            showMainWindow()
+        }
+    }
+
+    private func copyPressed() {
+        guard settings.quickTrigger.usesDoubleCopy else { return }
+        let now = Date()
+        if let last = lastCopyAt, now.timeIntervalSince(last) < 0.45 {
+            lastCopyAt = nil
+            Task { @MainActor in
+                // 2 回目の ⌘C がクリップボードに入るのを少し待つ
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                if let text = NSPasteboard.general.string(forType: .string) {
+                    model.translate(text)
+                }
+                showMainWindow()
+            }
+        } else {
+            lastCopyAt = now
+        }
+    }
+
+    // MARK: 画像翻訳
+
+    /// 窓を隠して ⌘⇧4 と同じ範囲選びで撮り、撮れたら訳して窓を戻す。esc ならファイルができないので何もしない
+    @objc func startImageCapture() {
+        guard !capturing else { return }
+        capturing = true
+        let wasVisible = mainWindow?.isVisible ?? false
+        mainWindow?.orderOut(nil)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Kotolumi-capture-\(UUID().uuidString).png")
+        // 窓が出ていたら消えきってから撮り始める。出ていなければすぐ範囲選びに入る
+        DispatchQueue.main.asyncAfter(deadline: .now() + (wasVisible ? 0.2 : 0)) { [weak self] in
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            p.arguments = ["-i", "-x", file.path]
+            p.terminationHandler = { _ in
+                Task { @MainActor in self?.captureFinished(file: file, wasVisible: wasVisible) }
+            }
+            do {
+                try p.run()
+            } catch {
+                self?.captureFinished(file: file, wasVisible: wasVisible)
+            }
+        }
+    }
+
+    @objc func startImageCaptureFromMenu() {
+        DispatchQueue.main.async { self.startImageCapture() }
+    }
+
+    private func captureFinished(file: URL, wasVisible: Bool) {
+        capturing = false
+        let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+        if size > 0 {
+            model.translateImage(at: file)
+            try? FileManager.default.removeItem(at: file)
+            showMainWindow()
+        } else if wasVisible {
+            showMainWindow()
+        }
+    }
+
+    private func toggleMainWindow() {
+        if isMainWindowFrontmost {
+            hideMainWindow()
+        } else {
+            showMainWindow()
+        }
+    }
+
+    /// Kotolumi の窓が一番前(key)にあるか。ほかのアプリの後ろにあるだけなら false
+    private var isMainWindowFrontmost: Bool {
+        guard let w = mainWindow, w.isVisible, NSApp.isActive else { return false }
+        return w.isKeyWindow || w.attachedSheet != nil
+    }
+
+    /// 窓をしまい、直前のアプリにフォーカスを戻す(履歴や書きかけの文字はそのまま)
+    private func hideMainWindow() {
+        // しまう前に入力欄のフォーカスを外す(次に出したとき、前の欄に戻らないように。書きかけの文字は残る)
+        if let w = mainWindow, w.firstResponder is SubmitTextView, !((w.firstResponder as? NSTextView)?.hasMarkedText() ?? false) {
+            w.makeFirstResponder(nil)
+        }
+        NSApp.hide(nil)
+        model.windowClosed()
+    }
+
+    // MARK: 窓
+
+    @objc func showMainWindow() {
+        // 眠っている間に日をまたいでいても、出すときに今日・昨日の見出しをそろえる
+        if !Calendar.current.isDate(model.today, inSameDayAs: Date()) { model.today = Date() }
+        if mainWindow == nil {
+            let w = MainWindow.make(content: NSHostingView(rootView:
+                MainView()
+                    .environmentObject(model)
+                    .environmentObject(settings)))
+            // 上の入力欄は信号機の帯に重なる。帯の中でも押したら欄に届ける
+            w.passThrough = { [weak self] in self.map { [$0.model.inputBoxFrame] } ?? [] }
+            w.setFrameAutosaveName("KotolumiMain")
+            if !w.setFrameUsingName("KotolumiMain") { w.center() }
+            mainWindow = w
+            // 「残さない」のときは窓を閉じたら履歴を消す
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if w.firstResponder is SubmitTextView { w.makeFirstResponder(nil) }
+                    self?.model.windowClosed()
+                }
+            }
+            model.accessibilityTrusted = SelectionReader.isTrusted
+            bringToFront(w)
+            dropAutoFocus(w)
+            return
+        }
+        model.accessibilityTrusted = SelectionReader.isTrusted
+        if let w = mainWindow {
+            bringToFront(w)
+            dropAutoFocus(w)
+        }
+    }
+
+    /// 窓を出したときは、どの入口でも入力欄にフォーカスを置かない(入力欄は本人が押したときだけ)。
+    /// AppKit が最初の入力欄や前回の欄に戻すので、窓そのものを最初の応答者にする。
+    /// Enter・⌘V など、本人の操作で欄に移るときは tick が進むので、その後は外さない
+    private func dropAutoFocus(_ w: NSWindow) {
+        let ticks = (model.focusInputTick, model.focusFollowUpTick)
+        let drop = { [weak self] in
+            guard let self, (self.model.focusInputTick, self.model.focusFollowUpTick) == ticks else { return }
+            if w.firstResponder is SubmitTextView { w.makeFirstResponder(nil) }
+        }
+        drop()
+        DispatchQueue.main.async(execute: drop)
+    }
+
+    /// 設定はメインの窓の中に sheet で開く
+    @objc func showSettings() {
+        showMainWindow()
+        model.openSettings()
+    }
+
+    /// メニューバーのメニューから: メニューが閉じてから前に出す(閉じる前だと前に出ないことがある)
+    @objc func showMainWindowFromMenu() {
+        DispatchQueue.main.async { self.showMainWindow() }
+    }
+
+    @objc func showSettingsFromMenu() {
+        DispatchQueue.main.async { self.showSettings() }
+    }
+
+    /// メニューバー常駐のアプリは NSApp.activate() だけでは前に出ないことがあるので、強めに前へ出す
+    private func bringToFront(_ w: NSWindow) {
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        if w.isMiniaturized { w.deminiaturize(nil) }
+        NSRunningApplication.current.activate(options: [.activateAllWindows])
+        NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
+        w.orderFrontRegardless()
+    }
+
+    // MARK: メニュー
+
+    private func setStatusItemVisible(_ show: Bool) {
+        if show {
+            if statusItem == nil { buildStatusItem() }
+        } else if let item = statusItem {
+            NSStatusBar.system.removeStatusItem(item)
+            statusItem = nil
+        }
+    }
+
+    private func buildStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        // アプリのアイコンと同じ形の単色テンプレート(明るい・暗いメニューバーで色が自動で変わる)
+        if let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "svg"), let glyph = NSImage(contentsOf: url) {
+            glyph.size = NSSize(width: 18, height: 18)
+            glyph.isTemplate = true
+            glyph.accessibilityDescription = "Kotolumi"
+            item.button?.image = glyph
+        } else {
+            item.button?.image = NSImage(systemSymbolName: "translate", accessibilityDescription: "Kotolumi")
+        }
+        let menu = NSMenu()
+        menu.addItem(withTitle: "翻訳の窓を開く", action: #selector(showMainWindowFromMenu), keyEquivalent: "")
+        menu.addItem(withTitle: "画像を切り抜いて翻訳…", action: #selector(startImageCaptureFromMenu), keyEquivalent: "")
+        menu.addItem(withTitle: "設定…", action: #selector(showSettingsFromMenu), keyEquivalent: ",")
+        menu.addItem(withTitle: "アップデートを確認…", action: #selector(checkForUpdates), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Kotolumi を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        for i in menu.items where i.action != #selector(NSApplication.terminate(_:)) { i.target = self }
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func checkForUpdates() { AppUpdater.shared.checkForUpdates() }
+
+    /// メニューバーに出ないアプリでも ⌘C・⌘V・⌘W などを効かせるためのメニュー
+    private func buildMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "設定…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        appMenu.addItem(withTitle: "アップデートを確認…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: "Kotolumi を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: "編集")
+        edit.addItem(withTitle: "取り消す", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "やり直す", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "カット", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "コピー", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "ペースト", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "すべてを選択", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = edit
+        main.addItem(editItem)
+
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: "ウインドウ")
+        windowMenu.addItem(withTitle: "閉じる", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "しまう", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = windowMenu
+        main.addItem(windowItem)
+
+        NSApp.mainMenu = main
+    }
+}

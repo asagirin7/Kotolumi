@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>ja</string>
+	<key>CFBundleExecutable</key><string>Kotolumi</string>
+	<key>CFBundleIdentifier</key><string>dev.nao.Kotolumi</string>
+	<key>CFBundleName</key><string>Kotolumi</string>
+	<key>CFBundleDisplayName</key><string>Kotolumi</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIconName</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>15.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSHumanReadableCopyright</key><string>選んだ文字をすぐ訳す</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+	<!-- 更新(Sparkle)。appcast は GitHub Releases の最新のリリースに置く。公開鍵は scripts/sparkle-tools.sh の generate_keys で
+	     作ったものの公開側(秘密鍵は作者のキーチェーン、アカウント dev.nao.Kotolumi) -->
+	<key>SUFeedURL</key><string>https://github.com/asagirin7/Kotolumi/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key><string>1In4K0BY+lKzgwE+Ky1xpUBcmFAN8wd+j9jExkz0t1o=</string>
+	<!-- 初回に「自動で確認しますか?」と聞かず、自動で確認する(設定で切れる) -->
+	<key>SUEnableAutomaticChecks</key><true/>
+</dict>
+</plist>
