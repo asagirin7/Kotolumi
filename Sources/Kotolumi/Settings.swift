@@ -170,6 +170,15 @@ final class AppSettings: ObservableObject {
     /// Dock にアイコンを出す(既定はオフ。セットアップの間はいつも出す)
     @Published var showInDock: Bool { didSet { defaults.set(showInDock, forKey: "showInDock") } }
 
+    /// 画面の言語(nil なら Mac に合わせる)。値は macOS の「アプリごとの言語」と同じ AppleLanguages に書く。
+    /// 見本の描画(別の defaults)では書かない
+    /// 本物の設定(見本の描画の別の defaults ではない)
+    var isLive: Bool { defaults === UserDefaults.standard }
+
+    @Published var displayLanguage: String? {
+        didSet { if defaults === UserDefaults.standard { DisplayLanguage.save(displayLanguage) } }
+    }
+
     /// 履歴を残す期間(既定は 7 日)
     @Published var historyRetentionRaw: String { didSet { defaults.set(historyRetentionRaw, forKey: "historyRetention") } }
     var historyRetention: HistoryRetention {
@@ -245,6 +254,7 @@ final class AppSettings: ObservableObject {
         historyRetentionRaw = defaults.string(forKey: "historyRetention") ?? HistoryRetention.default.rawValue
         setupDone = defaults.bool(forKey: "setupDone")
         showInDock = defaults.bool(forKey: "showInDock")
+        displayLanguage = defaults === UserDefaults.standard ? DisplayLanguage.saved : nil
     }
 
     var appearance: AppearanceMode {

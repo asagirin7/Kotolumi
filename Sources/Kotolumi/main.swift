@@ -17,6 +17,13 @@ if let i = arguments.firstIndex(of: "--render-preview"), i + 1 < arguments.count
     }
     exit(0)
 }
+if let i = arguments.firstIndex(of: "--menu-test"), i + 1 < arguments.count {
+    // --menu-test <出力先>  プルダウンのずれ・更新のボタン・表示言語・メニューの中身を画面に出さずに確かめる
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { MenuChecks.run(to: URL(fileURLWithPath: arguments[i + 1])) }
+    exit(0)
+}
+
 if let i = arguments.firstIndex(of: "--setup-preview"), i + 1 < arguments.count {
     // --setup-preview <出力先>  初回のセットアップの各画面を PNG に書き出して終える(窓は画面に出さない)
     app.setActivationPolicy(.prohibited)
@@ -135,7 +142,9 @@ if let i = arguments.firstIndex(of: "--ax-window-experiment"), i + 1 < arguments
 
 let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
-app.setActivationPolicy(.accessory)
+// Dock に出す設定なら、起動しきる前からふつうのアプリにしておく。
+// (Info.plist は LSUIElement。起動した後でふつうのアプリに変えると、メニューバーに名前は出ても押しても開かない)
+app.setActivationPolicy(UserDefaults.standard.bool(forKey: "showInDock") ? .regular : .accessory)
 app.run()
 
 @MainActor
@@ -205,6 +214,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             // セットアップの途中で開き直されたら(前に出ていなくても)続きを出す
             if self.setupPending, NSApp.isActive || self.settings.setupStep != nil {
                 self.showSetup(regrantOnly: false)
+            } else if DisplayLanguage.takeReopenSettings() {
+                // 表示言語を変えて再起動したときは、設定を開いたところに戻す
+                self.showSettings()
             } else if NSApp.isActive {
                 self.showMainWindow()
             }
@@ -290,8 +302,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// セットアップの窓を出している間と、設定で Dock に出すときは、ふつうのアプリとして Dock にアイコンを出す
     private func applyActivationPolicy() {
-        let want: NSApplication.ActivationPolicy = (setup?.isVisible == true || settings.showInDock) ? .regular : .accessory
-        if NSApp.activationPolicy() != want { NSApp.setActivationPolicy(want) }
+        setPolicy((setup?.isVisible == true || settings.showInDock) ? .regular : .accessory)
+    }
+
+    /// 次に前に来たとき、メニューバーを効かせ直す
+    private var menuBarNeedsRefresh = false
+
+    private func setPolicy(_ want: NSApplication.ActivationPolicy) {
+        guard NSApp.activationPolicy() != want else { return }
+        NSApp.setActivationPolicy(want)
+        if want == .regular { refreshMenuBar() }
+    }
+
+    /// LSUIElement のアプリを動いている途中でふつうのアプリに変えると、メニューバーに名前は出るのに押しても開かない
+    /// (AppKit の昔からの不具合。ほかのアプリに切り替えて戻ると直る)。そこで一度 Dock に前を譲り、すぐ自分に戻す
+    /// (Electron の app.dock.show() と同じ手当て)。前にいないときは、次に前に来たときに行う
+    private func refreshMenuBar() {
+        guard NSApp.isActive else { menuBarNeedsRefresh = true; return }
+        menuBarNeedsRefresh = false
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return }
+        let front = NSApp.keyWindow
+        NSApp.yieldActivation(to: dock)
+        dock.activate()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            NSRunningApplication.current.activate(options: [.activateAllWindows])
+            NSApp.activate(ignoringOtherApps: true)
+            (front?.isVisible == true ? front : NSApp.windows.first { $0.isVisible && $0.canBecomeKey })?.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if menuBarNeedsRefresh, NSApp.activationPolicy() == .regular {
+            DispatchQueue.main.async { self.refreshMenuBar() }
+        }
     }
 
     /// セットアップの窓を出す。regrantOnly なら許可の手順だけの細い窓
@@ -320,7 +363,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         setup = s
         if !regrantOnly { mainWindow?.orderOut(nil) }
-        NSApp.setActivationPolicy(.regular)
+        setPolicy(.regular)
         s.show()
     }
 
@@ -589,13 +632,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func checkForUpdates() { AppUpdater.shared.checkForUpdates() }
 
-    /// メニューバーに出ないアプリでも ⌘C・⌘V・⌘W などを効かせるためのメニュー
-    private func buildMainMenu() {
+    @objc private func showAbout() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(nil)
+    }
+
+    /// ⌘C・⌘V・⌘W などを効かせるためのメニュー。Dock に出すときは画面上のメニューバーにもこれが出る
+    func buildMainMenu() {
         let main = NSMenu()
         let appItem = NSMenuItem()
-        let appMenu = NSMenu()
-        appMenu.addItem(withTitle: L("設定…"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        let appMenu = NSMenu(title: "Kotolumi")
+        appMenu.addItem(withTitle: L("Kotolumi について"), action: #selector(showAbout), keyEquivalent: "").target = self
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L("アップデートを確認…"), action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: L("設定…"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: L("Kotolumi を隠す"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let hideOthers = appMenu.addItem(withTitle: L("ほかを隠す"), action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        hideOthers.keyEquivalentModifierMask = [.command, .option]
+        appMenu.addItem(withTitle: L("すべてを表示"), action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: L("Kotolumi を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
@@ -614,11 +670,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let windowItem = NSMenuItem()
         let windowMenu = NSMenu(title: L("ウインドウ"))
-        windowMenu.addItem(withTitle: L("閉じる"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowMenu.addItem(withTitle: L("しまう"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: L("閉じる"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(withTitle: L("すべてを手前に移動"), action: #selector(NSApplication.arrangeInFront(_:)), keyEquivalent: "")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
 
         NSApp.mainMenu = main
+        // 開いている窓の一覧を AppKit が足す
+        NSApp.windowsMenu = windowMenu
     }
 }

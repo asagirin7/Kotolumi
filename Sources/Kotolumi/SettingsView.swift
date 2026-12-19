@@ -170,6 +170,8 @@ struct SettingsView: View {
                     }, previewKey: "appearance")
                 }
                 RowDivider()
+                DisplayLanguageRow()
+                RowDivider()
                 SettingsRow(title: L("文字を読む許可"), detail: L("選んだ文字を読んだり、⌘C 連打を受けたりするのに使います")) {
                     HStack(spacing: 10) {
                         HStack(spacing: 6) {
@@ -254,6 +256,36 @@ struct SettingsView: View {
 }
 
 // MARK: - 部品
+
+/// 画面の言語。Mac に合わせる(既定)か、5 つの言語から選ぶ。変えたら再起動のボタンを添える
+private struct DisplayLanguageRow: View {
+    @EnvironmentObject var settings: AppSettings
+
+    var body: some View {
+        let choice = settings.displayLanguage
+        let restart = settings.isLive ? DisplayLanguage.needsRestart(for: choice) : DisplayLanguagePreview.forceRestart
+        SettingsRow(title: L("表示言語"),
+                    detail: restart ? L("再起動すると切り替わります") : L("メニューやセットアップもこの言語になります")) {
+            HStack(spacing: 10) {
+                if restart {
+                    PillButton(title: L("再起動する")) { DisplayLanguage.relaunch() }
+                }
+                PillMenu(label: choice.map(DisplayLanguage.nativeName) ?? L("Mac に合わせる"),
+                         items: [.item(L("Mac に合わせる"), id: "auto", checked: choice == nil) { settings.displayLanguage = nil },
+                                 .divider("langs")]
+                            + DisplayLanguage.codes.map { code in
+                                .item(DisplayLanguage.nativeName(code), id: code, checked: choice == code) { settings.displayLanguage = code }
+                            },
+                         previewKey: "displayLanguage")
+            }
+        }
+    }
+}
+
+enum DisplayLanguagePreview {
+    /// 見本用: 再起動のボタンを出した形で描く
+    nonisolated(unsafe) static var forceRestart = false
+}
 
 /// CLI から取れたモデルを種類ごとに並べ、左下の選択肢に出すものをチェックで選ぶ
 /// 押している間も見た目を変えないボタン(開け閉めの見出しなど、押した手応えは中身の動きで足りるもの)

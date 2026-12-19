@@ -63,6 +63,9 @@ final class FloatLayer: ObservableObject {
     }
 
     @Published var popup: Popup?
+    /// 上下キーで選ぶ行を動かした回数。一覧はこれが進んだときだけ、その行が見えるようにスクロールする
+    /// (マウスを乗せただけで動かすと、下の端で切れた行に乗ったときに一覧がずれる)
+    @Published private(set) var keyMoveTick = 0
     private var keyMonitor: Any?
     /// どれかの窓で一覧が開いている(esc で窓をしまう処理が先に食べないように)
     nonisolated(unsafe) static var anyPopupOpen = false
@@ -97,6 +100,7 @@ final class FloatLayer: ObservableObject {
         guard let p = popup else { return }
         let selectable = p.items.indices.filter { p.items[$0].isSelectable }
         guard !selectable.isEmpty else { return }
+        defer { keyMoveTick += 1 }
         guard let cur = p.highlighted, let pos = selectable.firstIndex(of: cur) else {
             popup?.highlighted = step > 0 ? selectable.first : selectable.last
             return
@@ -243,6 +247,10 @@ struct Dropdown<Label: View>: View {
             if let previewKey, previewKey == DropdownPreview.openKey, layer?.popup == nil, f.width > 0 {
                 layer?.togglePopup(owner: id, anchor: f, items: items() + DropdownPreview.extraItems)
                 if let i = DropdownPreview.highlight { layer?.highlight(i) }
+                // 開いた後にマウスが乗った形(本物と同じく、一覧が出てから乗る)
+                if let i = DropdownPreview.lateHighlight {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { layer?.highlight(i) }
+                }
             }
         }
     }
@@ -252,6 +260,10 @@ enum DropdownPreview {
     nonisolated(unsafe) static var openKey: String?
     /// 見本用: 開いた一覧で乗せている形にする行
     nonisolated(unsafe) static var highlight: Int?
+    /// 見本用: 一覧が出てから乗せる行
+    nonisolated(unsafe) static var lateHighlight: Int?
+    /// 比べる用: 前の動き(乗せた行へもスクロールし、開いたときは選んだ行を必ず真ん中へ)
+    nonisolated(unsafe) static var legacyScroll = false
     /// 見本用: 「その他」を開く質問
     nonisolated(unsafe) static var followUpTarget: UUID?
     /// 見本用: 長い項目で切れないかを見るために足す行
@@ -381,10 +393,17 @@ private struct PopupList: View {
     static let rowHeight: CGFloat = 30
     static let font = NSFont.systemFont(ofSize: 13.5, weight: .medium)
 
+    private static func height(of item: PopupItem) -> CGFloat {
+        item.kind == .divider ? 9 : item.kind == .header ? 24 : rowHeight
+    }
+
     private var contentHeight: CGFloat {
-        popup.items.reduce(12) { h, item in
-            h + (item.kind == .divider ? 9 : item.kind == .header ? 24 : Self.rowHeight)
-        }
+        popup.items.reduce(Self.listPadding * 2) { $0 + Self.height(of: $1) }
+    }
+
+    /// 選んでいる行の下端(一覧の上端から)。開いたとき、この行が全部見えるならスクロールしない
+    private func bottomOfItem(_ index: Int) -> CGFloat {
+        Self.listPadding + popup.items.prefix(index + 1).reduce(0) { $0 + Self.height(of: $1) }
     }
 
     // 行の作り(row と同じ数で足す。前は 2pt 足りず、乗せた行の文字が左へ流れて頭が切れた)
@@ -428,10 +447,17 @@ private struct PopupList: View {
             .scrollDisabled(contentHeight <= height)
             .scrollIndicators(contentHeight > height ? .automatic : .never)
             .onAppear {
-                if let i = popup.highlighted, contentHeight > height { proxy.scrollTo(popup.items[i].id, anchor: .center) }
+                // 開いたときは先頭から見せる。選んでいる行が下に隠れているときだけ、その行を真ん中へ
+                if let i = popup.highlighted, contentHeight > height, DropdownPreview.legacyScroll || bottomOfItem(i) > height - Self.listPadding {
+                    proxy.scrollTo(popup.items[i].id, anchor: .center)
+                }
             }
             .onChange(of: layer.popup?.highlighted) { _, i in
-                if let i, contentHeight > height, let item = layer.popup?.items[i] { proxy.scrollTo(item.id) }
+                if DropdownPreview.legacyScroll, let i, contentHeight > height, let item = layer.popup?.items[i] { proxy.scrollTo(item.id) }
+            }
+            .onChange(of: layer.keyMoveTick) { _, _ in
+                // 上下キーで動かしたときだけ、その行が見えるまでスクロールする(乗せただけでは動かさない)
+                if let i = layer.popup?.highlighted, contentHeight > height, let item = layer.popup?.items[i] { proxy.scrollTo(item.id) }
             }
         }
         .frame(width: width, height: height)

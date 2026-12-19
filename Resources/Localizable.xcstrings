@@ -714,7 +714,7 @@
         }
       }
     },
-    "Claude Code · Codex · Local LLM   |   macOS 15+ · Free & open source": {
+    "Claude Code · Codex · ローカル LLM   |   macOS 15+ · 無料 · オープンソース": {
       "shouldTranslate": false
     },
     "Codex から 3 分たっても終わりが届きませんでした": {
@@ -821,6 +821,40 @@
     },
     "Kotolumi": {
       "shouldTranslate": false
+    },
+    "Kotolumi について": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Kotolumi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi について"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi에 관하여"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于 Kotolumi"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關於 Kotolumi"
+          }
+        }
+      }
     },
     "Kotolumi のセットアップ": {
       "localizations": {
@@ -958,6 +992,40 @@
         }
       }
     },
+    "Kotolumi を隠す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Kotolumi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi を隠す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi 가리기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 Kotolumi"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏 Kotolumi"
+          }
+        }
+      }
+    },
     "Mac にログインしたら裏で起動して、ショートカットを待ちます": {
       "localizations": {
         "en": {
@@ -1025,6 +1093,43 @@
           }
         }
       }
+    },
+    "Mac に合わせる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac に合わせる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac과 동일"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随 Mac"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨 Mac"
+          }
+        }
+      }
+    },
+    "Mac 用の AI 翻訳アプリ": {
+      "shouldTranslate": false
     },
     "Macとアプリを完全に制御できるアプリの一覧": {
       "localizations": {
@@ -1165,7 +1270,10 @@
         }
       }
     },
-    "Select. Press. Understood.": {
+    "Select text. Press a key. Translated.": {
+      "shouldTranslate": false
+    },
+    "The meeting has been moved to Friday.": {
       "shouldTranslate": false
     },
     "URL は http:// か https:// で始めてください": {
@@ -1915,9 +2023,6 @@
           }
         }
       }
-    },
-    "notes now sync": {
-      "shouldTranslate": false
     },
     "setup.restart": {
       "localizations": {
@@ -3467,6 +3572,74 @@
         }
       }
     },
+    "すべてを手前に移動": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring All to Front"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてを手前に移動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 앞으로 가져오기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前置全部窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將所有視窗移至最前"
+          }
+        }
+      }
+    },
+    "すべてを表示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示全部"
+          }
+        }
+      }
+    },
     "すべてを選択": {
       "localizations": {
         "en": {
@@ -4079,6 +4252,40 @@
         }
       }
     },
+    "ほかを隠す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Others"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかを隠す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기타 가리기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏其他"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏其他"
+          }
+        }
+      }
+    },
     "まだです": {
       "localizations": {
         "en": {
@@ -4452,6 +4659,9 @@
           }
         }
       }
+    },
+    "を押すと": {
+      "shouldTranslate": false
     },
     "アクセシビリティ": {
       "localizations": {
@@ -6323,6 +6533,40 @@
         }
       }
     },
+    "メニューやセットアップもこの言語になります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menus and setup use this language too"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューやセットアップもこの言語になります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴와 설정 안내도 이 언어로 표시됩니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单和设置向导也使用此语言"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單和設定導覽也使用此語言"
+          }
+        }
+      }
+    },
     "メニューバーに表示": {
       "localizations": {
         "en": {
@@ -7491,6 +7735,9 @@
         }
       }
     },
+    "会議は金曜日に変更になりました。": {
+      "shouldTranslate": false
+    },
     "使いはじめる": {
       "localizations": {
         "en": {
@@ -7725,6 +7972,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示全文"
+          }
+        }
+      }
+    },
+    "再起動する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 시작"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動"
+          }
+        }
+      }
+    },
+    "再起動すると切り替わります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart Kotolumi to apply"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動すると切り替わります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 시작하면 적용됩니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新启动后生效"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動後生效"
           }
         }
       }
@@ -9301,6 +9616,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "有新模型（%lld）⋯"
+          }
+        }
+      }
+    },
+    "新しい版 %@ があります": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is available"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい版 %@ があります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 버전 %@ 사용 가능"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本 %@ 已推出"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本 %@ 已推出"
           }
         }
       }
@@ -11595,6 +11944,40 @@
         }
       }
     },
+    "表示言語": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display Language"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示言語"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시 언어"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示语言"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示語言"
+          }
+        }
+      }
+    },
     "補足があれば書く(なくても訳せます)": {
       "localizations": {
         "en": {
@@ -13090,6 +13473,9 @@
           }
         }
       }
+    },
+    "選んだ文を、すぐ翻訳。": {
+      "shouldTranslate": false
     },
     "選んだ文字をこの言語に訳します": {
       "localizations": {

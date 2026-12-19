@@ -205,6 +205,8 @@ struct SidebarView: View {
             // 歯車は左端、モデルのボタンは右端。モデル名が長ければ歯車に重ならないよう省略する
             HStack(spacing: 6) {
                 IconButton(symbol: "gearshape", help: L("設定(⌘,)"), action: openSettings)
+                // 新しい版があるときだけ歯車の右に出す(右の言語・モデルのボタンは Spacer の先なので動かない)
+                UpdateButton()
                 Spacer(minLength: 8)
                 if swapped {
                     TargetMenu()
@@ -978,6 +980,41 @@ struct IconButton: View {
         .onHover { hover = $0 }
         .tip(help)
         .accessibilityLabel(help)
+    }
+}
+
+/// 新しい版があるときだけ出す小さなボタン。押すと Sparkle の更新の窓を開く
+struct UpdateButton: View {
+    @ObservedObject private var updater = AppUpdater.shared
+    @State private var hover = false
+
+    var body: some View {
+        ZStack {
+            if let version = updater.availableVersion {
+                let help = L("新しい版 \(version) があります")
+                Button { updater.checkForUpdates() } label: {
+                    Image(systemName: "arrow.up.circle")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 30, height: 30)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hover ? Theme.hover : .clear))
+                        .overlay(alignment: .topTrailing) {
+                            // 知らせの点
+                            Circle().fill(Theme.accent).frame(width: 6, height: 6)
+                                .overlay(Circle().strokeBorder(Theme.sidebar, lineWidth: 1.5))
+                                .offset(x: -3, y: 4)
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .pointerStyle(.link)
+                .onHover { hover = $0 }
+                .tip(help)
+                .accessibilityLabel(help)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: updater.availableVersion)
     }
 }
 
