@@ -63,7 +63,7 @@ public enum TranslatorError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .executableNotFound(let path): return "翻訳に使うコマンドが見つかりません: \(path)"
+        case .executableNotFound(let path): return L("翻訳に使うコマンドが見つかりません: \(path)")
         case .failed(let message): return message
         }
     }

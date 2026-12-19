@@ -15,9 +15,9 @@ public enum ModelCatalog {
         ) { obj in
             obj["type"] as? String == "control_response"
         }
-        guard let outer = response["response"] as? [String: Any] else { throw TranslatorError.failed("claude のモデル一覧を読めませんでした") }
+        guard let outer = response["response"] as? [String: Any] else { throw TranslatorError.failed(L("claude のモデル一覧を読めませんでした")) }
         let body = (outer["response"] as? [String: Any]) ?? outer
-        guard let models = body["models"] as? [[String: Any]] else { throw TranslatorError.failed("claude のモデル一覧が空でした") }
+        guard let models = body["models"] as? [[String: Any]] else { throw TranslatorError.failed(L("claude のモデル一覧が空でした")) }
         return parseClaude(models)
     }
 
@@ -48,10 +48,10 @@ public enum ModelCatalog {
             (obj["id"] as? Int) == 2
         }
         if let err = response["error"] as? [String: Any] {
-            throw TranslatorError.failed("codex のモデル一覧を取れませんでした: \(err["message"] as? String ?? "")")
+            throw TranslatorError.failed(L("codex のモデル一覧を取れませんでした: \(err["message"] as? String ?? "")"))
         }
         guard let result = response["result"] as? [String: Any], let data = result["data"] as? [[String: Any]] else {
-            throw TranslatorError.failed("codex のモデル一覧を読めませんでした")
+            throw TranslatorError.failed(L("codex のモデル一覧を読めませんでした"))
         }
         return parseCodex(data)
     }
@@ -124,7 +124,7 @@ enum JSONLineProcess {
             stdout.fileHandleForReading.readabilityHandler = { h in
                 let chunk = h.availableData
                 if chunk.isEmpty {
-                    finish(.failure(TranslatorError.failed("\(name) が一覧を返す前に終わりました")))
+                    finish(.failure(TranslatorError.failed(L("\(name) が一覧を返す前に終わりました"))))
                     return
                 }
                 for line in buffer.appendAndTakeLines(chunk) {
@@ -135,7 +135,7 @@ enum JSONLineProcess {
                 }
             }
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-                finish(.failure(TranslatorError.failed("\(name) のモデル一覧が \(Int(timeout)) 秒で返りませんでした")))
+                finish(.failure(TranslatorError.failed(L("\(name) のモデル一覧が \(Int(timeout)) 秒で返りませんでした"))))
             }
         }
     }

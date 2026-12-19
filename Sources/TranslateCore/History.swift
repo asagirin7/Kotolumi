@@ -76,7 +76,7 @@ public struct HistoryEntry: Codable, Identifiable, Equatable, Sendable {
     public var title: String {
         if isImage {
             let first = (output(.literal) ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty }
-            return first ?? "画像の翻訳"
+            return first ?? L("画像の翻訳")
         }
         return sourceText.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? sourceText
     }
@@ -108,12 +108,12 @@ public enum HistoryRetention: String, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .oneDay: return "1 日"
-        case .sevenDays: return "7 日"
-        case .thirtyDays: return "30 日"
-        case .ninetyDays: return "90 日"
-        case .forever: return "無期限"
-        case .session: return "残さない"
+        case .oneDay: return L("1 日")
+        case .sevenDays: return L("7 日")
+        case .thirtyDays: return L("30 日")
+        case .ninetyDays: return L("90 日")
+        case .forever: return L("無期限")
+        case .session: return L("残さない")
         }
     }
 
@@ -246,7 +246,7 @@ public final class HistoryStore: @unchecked Sendable {
         var out: [Section] = []
         let ordered = displayOrder(entries)
         let pinned = ordered.filter(\.pinned)
-        if !pinned.isEmpty { out.append(Section(id: "pinned", title: "ピン留め", entries: pinned)) }
+        if !pinned.isEmpty { out.append(Section(id: "pinned", title: L("ピン留め"), entries: pinned)) }
         let today = calendar.startOfDay(for: now)
         var current: (day: Date, items: [HistoryEntry])?
         func flush() {
@@ -268,14 +268,19 @@ public final class HistoryStore: @unchecked Sendable {
 
     public static func dayTitle(_ day: Date, today: Date, calendar: Calendar = .current) -> String {
         let diff = calendar.dateComponents([.day], from: day, to: today).day ?? 0
-        if diff == 0 { return "今日" }
-        if diff == 1 { return "昨日" }
+        if diff == 0 { return L("今日") }
+        if diff == 1 { return L("昨日") }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "ja_JP")
+        // 画面の言語の並びで書く(日本語なら「12月19日(土)」、英語なら「Sat, Dec 19」)
+        f.locale = Locale(identifier: appLanguageCode)
         f.calendar = calendar
         f.timeZone = calendar.timeZone
         let sameYear = calendar.component(.year, from: day) == calendar.component(.year, from: today)
-        f.dateFormat = sameYear ? "M月d日(E)" : "yyyy年M月d日(E)"
+        if appLanguageCode == "ja" {
+            f.dateFormat = sameYear ? "M月d日(E)" : "yyyy年M月d日(E)"
+        } else {
+            f.setLocalizedDateFormatFromTemplate(sameYear ? "MMMdE" : "yMMMdE")
+        }
         return f.string(from: day)
     }
 }

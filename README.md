@@ -14,6 +14,7 @@ A Mac app that translates the selected text with a single shortcut, using your o
 - **履歴**: 訳したものは左の列に日付ごとに並びます(残す期間は設定で 1 日・7 日(既定)・30 日・90 日・無期限・残さない から選べます。ピン留めしたものは残ります)
 - **モデルを選べる**: Claude(`claude` CLI)・Codex(`codex` CLI)から選べます。ローカルのモデルは、設定の「モデル」→「ローカルモデルを追加」で自分で登録します(`mlx_lm.server` で動かすモデルか、手元で動いている OpenAI 互換のサーバー)。アプリにモデルは入っていません
 - 訳す先の言語・ショートカット・外観は設定で変えられます
+- **画面の言語**: 日本語・英語・中国語(簡体字・繁体字)・韓国語。Mac の言語の設定に合わせて切り替わり、それ以外の言語では英語になります。日本語以外の訳は AI で作ったものなので、直しの提案を [Issues](../../issues) で歓迎します
 
 <p align="center">
   <img src="docs/images/shot-literal-dark.png" alt="そのままの訳(ダーク)" width="49%">
@@ -90,15 +91,16 @@ swift test
 - **Translate a screen area**: press `⌃⌥S`, drag over part of the screen, and the text in it gets translated
 - **Follow-up questions** about wording or meaning, right below the translation
 - **History** in the sidebar, grouped by day (kept for 7 days by default — choose 1, 7, 30 or 90 days, forever, or not at all in Settings; pinned items stay)
-- **Choose the model**: Claude (`claude` CLI) or Codex (`codex` CLI). Local models are added by you in Settings → Models → “ローカルモデルを追加” (Add local model): a model run by `mlx_lm.server`, or an OpenAI-compatible server already running. No model is bundled with the app
+- **Choose the model**: Claude (`claude` CLI) or Codex (`codex` CLI). Local models are added by you in Settings → Models → “Add Local Model”: a model run by `mlx_lm.server`, or an OpenAI-compatible server already running. No model is bundled with the app
 - Target language, shortcuts and appearance can be changed in Settings
+- **Interface languages**: English, Japanese, Simplified Chinese, Traditional Chinese and Korean. Kotolumi follows your Mac's language setting and falls back to English for other languages. Translations other than Japanese were made with AI — suggestions for better wording are welcome in [Issues](../../issues)
 
 <p align="center">
   <img src="docs/images/shot-literal-dark.png" alt="Faithful translation (dark)" width="49%">
   <img src="docs/images/shot-plain-light.png" alt="Plain-language version (light)" width="49%">
 </p>
 <p align="center"><img src="docs/images/shot-settings-light.png" alt="Settings" width="62%"></p>
-<p align="center"><sub>Left: faithful translation (dark) / Right: plain-language version (light) / Bottom: Settings. The UI is in Japanese.</sub></p>
+<p align="center"><sub>Left: faithful translation (dark) / Right: plain-language version (light) / Bottom: Settings. The screenshots show the Japanese interface.</sub></p>
 
 ### Requirements
 

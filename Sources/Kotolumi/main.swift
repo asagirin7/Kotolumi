@@ -576,12 +576,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             item.button?.image = NSImage(systemSymbolName: "translate", accessibilityDescription: "Kotolumi")
         }
         let menu = NSMenu()
-        menu.addItem(withTitle: "翻訳の窓を開く", action: #selector(showMainWindowFromMenu), keyEquivalent: "")
-        menu.addItem(withTitle: "画像を切り抜いて翻訳…", action: #selector(startImageCaptureFromMenu), keyEquivalent: "")
-        menu.addItem(withTitle: "設定…", action: #selector(showSettingsFromMenu), keyEquivalent: ",")
-        menu.addItem(withTitle: "アップデートを確認…", action: #selector(checkForUpdates), keyEquivalent: "")
+        menu.addItem(withTitle: L("翻訳の窓を開く"), action: #selector(showMainWindowFromMenu), keyEquivalent: "")
+        menu.addItem(withTitle: L("画像を切り抜いて翻訳…"), action: #selector(startImageCaptureFromMenu), keyEquivalent: "")
+        menu.addItem(withTitle: L("設定…"), action: #selector(showSettingsFromMenu), keyEquivalent: ",")
+        menu.addItem(withTitle: L("アップデートを確認…"), action: #selector(checkForUpdates), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Kotolumi を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("Kotolumi を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for i in menu.items where i.action != #selector(NSApplication.terminate(_:)) { i.target = self }
         item.menu = menu
         statusItem = item
@@ -594,28 +594,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "設定…", action: #selector(showSettings), keyEquivalent: ",").target = self
-        appMenu.addItem(withTitle: "アップデートを確認…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
-        appMenu.addItem(withTitle: "Kotolumi を終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: L("設定…"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        appMenu.addItem(withTitle: L("アップデートを確認…"), action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: L("Kotolumi を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
         let editItem = NSMenuItem()
-        let edit = NSMenu(title: "編集")
-        edit.addItem(withTitle: "取り消す", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "やり直す", action: Selector(("redo:")), keyEquivalent: "Z")
+        let edit = NSMenu(title: L("編集"))
+        edit.addItem(withTitle: L("取り消す"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("やり直す"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: "カット", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "コピー", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "ペースト", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "すべてを選択", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: L("カット"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("コピー"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("ペースト"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("すべてを選択"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
         main.addItem(editItem)
 
         let windowItem = NSMenuItem()
-        let windowMenu = NSMenu(title: "ウインドウ")
-        windowMenu.addItem(withTitle: "閉じる", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        windowMenu.addItem(withTitle: "しまう", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        let windowMenu = NSMenu(title: L("ウインドウ"))
+        windowMenu.addItem(withTitle: L("閉じる"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: L("しまう"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
 

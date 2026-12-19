@@ -26,6 +26,14 @@ cp "$BIN/Kotolumi" "$APP/Contents/MacOS/Kotolumi"
 SDKVER="$(xcrun --sdk macosx --show-sdk-version)"
 xcrun vtool -set-build-version macos 15.0 "$SDKVER" -replace -output "$APP/Contents/MacOS/Kotolumi" "$APP/Contents/MacOS/Kotolumi" 2>&1 | grep -v "^$" || true
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+# 画面の文の訳: Resources/*.xcstrings(鍵は日本語の元の文)を各言語の .lproj
+# (Localizable.strings・Localizable.stringsdict・InfoPlist.strings)にして入れる。
+# 対応する言語は Info.plist の CFBundleLocalizations。ほかの言語の mac では CFBundleDevelopmentRegion の英語になる
+for cat in Resources/Localizable.xcstrings Resources/InfoPlist.xcstrings; do
+  xcrun xcstringstool compile "$cat" --output-directory "$APP/Contents/Resources" > /dev/null \
+    || { echo "訳のコンパイルに失敗しました: $cat"; exit 1; }
+done
+ls -d "$APP"/Contents/Resources/*.lproj | sed 's#.*/##' | tr '\n' ' '; echo
 
 # アイコン: assets/icon/AppIcon.icon(Icon Composer の形。作り方は assets/icon/make_icon.py)を actool で
 # Assets.car にする(古い mac 向けの AppIcon.icns も一緒にできる)。Info.plist の CFBundleIconName が AppIcon を指す。

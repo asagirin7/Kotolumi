@@ -45,12 +45,12 @@ public struct LocalModel: Codable, Hashable, Identifiable, Sendable {
 
     /// 足りないところ(無ければ nil)
     public var problem: String? {
-        if name.trimmingCharacters(in: .whitespaces).isEmpty { return "表示名を入れてください" }
+        if name.trimmingCharacters(in: .whitespaces).isEmpty { return L("表示名を入れてください") }
         switch kind {
         case .mlx:
-            if model.trimmingCharacters(in: .whitespaces).isEmpty { return "モデルのリポジトリ名かパスを入れてください" }
+            if model.trimmingCharacters(in: .whitespaces).isEmpty { return L("モデルのリポジトリ名かパスを入れてください") }
         case .server:
-            if Self.baseURL(url) == nil { return "URL は http:// か https:// で始めてください" }
+            if Self.baseURL(url) == nil { return L("URL は http:// か https:// で始めてください") }
         }
         return nil
     }
@@ -140,7 +140,7 @@ public struct ModelChoice: Hashable, Identifiable, Codable, Sendable {
             return ModelChoice(id: id, name: "Codex: \(name)", shortName: name, provider: .codex)
         }
         // 登録が消えたローカルのモデル(訳そうとすると「登録されていません」になる)
-        if id.hasPrefix("local:") { return ModelChoice(id: id, name: "ローカル(未登録)", shortName: "未登録", provider: .local) }
+        if id.hasPrefix("local:") { return ModelChoice(id: id, name: L("ローカル(未登録)"), shortName: L("未登録"), provider: .local) }
         return ModelChoice(id: id, name: id, shortName: id, provider: .claude)
     }
 
@@ -261,11 +261,11 @@ public final class MLXServer: @unchecked Sendable {
             if await isHealthy() { return }
             if !p.isRunning {
                 let tail = (try? String(contentsOf: logURL, encoding: .utf8)).map { String($0.suffix(600)) } ?? ""
-                throw TranslatorError.failed("ローカルのサーバーが起動できませんでした。\n\(tail)")
+                throw TranslatorError.failed(L("ローカルのサーバーが起動できませんでした。\n\(tail)"))
             }
             try await Task.sleep(nanoseconds: 250_000_000)
         }
-        throw TranslatorError.failed("ローカルのサーバーが 60 秒たっても応答しません")
+        throw TranslatorError.failed(L("ローカルのサーバーが 60 秒たっても応答しません"))
     }
 
     /// モデルを読み込ませておく(最初の訳で読み込みを待たないように)
@@ -299,7 +299,7 @@ public final class LocalTranslator: Translator, @unchecked Sendable {
     /// サーバーに渡すモデル名。空ならサーバーの一覧の最初のもの
     public let model: String
     private let prepare: (@Sendable () async throws -> Void)?
-    public var displayName: String { "ローカル(\(baseURL.absoluteString))" }
+    public var displayName: String { L("ローカル(\(baseURL.absoluteString))") }
 
     public init(baseURL: URL, model: String, prepare: (@Sendable () async throws -> Void)? = nil) {
         self.baseURL = baseURL
@@ -314,7 +314,7 @@ public final class LocalTranslator: Translator, @unchecked Sendable {
             let server = mlxServer()
             return LocalTranslator(baseURL: server.baseURL, model: local.model) { try await server.ensureRunning() }
         case .server:
-            guard let url = LocalModel.baseURL(local.url) else { throw TranslatorError.failed("サーバーの URL が読めません: \(local.url)") }
+            guard let url = LocalModel.baseURL(local.url) else { throw TranslatorError.failed(L("サーバーの URL が読めません: \(local.url)")) }
             return LocalTranslator(baseURL: url, model: local.model)
         }
     }
@@ -336,7 +336,7 @@ public final class LocalTranslator: Translator, @unchecked Sendable {
         let (data, _) = try await URLSession.shared.data(for: req)
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = obj["data"] as? [[String: Any]], let id = list.first?["id"] as? String
-        else { throw TranslatorError.failed("サーバーのモデルの一覧が読めませんでした。登録でモデル名を入れてください") }
+        else { throw TranslatorError.failed(L("サーバーのモデルの一覧が読めませんでした。登録でモデル名を入れてください")) }
         return id
     }
 
@@ -356,7 +356,7 @@ public final class LocalTranslator: Translator, @unchecked Sendable {
                     req.httpBody = try JSONSerialization.data(withJSONObject: Self.body(for: request, model: model))
                     let (bytes, response) = try await URLSession.shared.bytes(for: req)
                     guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                        throw TranslatorError.failed("ローカルのサーバーがエラーを返しました(\((response as? HTTPURLResponse)?.statusCode ?? -1)・モデル \(model))")
+                        throw TranslatorError.failed(L("ローカルのサーバーがエラーを返しました(\((response as? HTTPURLResponse)?.statusCode ?? -1)・モデル \(model))"))
                     }
                     var text = ""
                     loop: for try await line in bytes.lines {
@@ -371,7 +371,7 @@ public final class LocalTranslator: Translator, @unchecked Sendable {
                         }
                     }
                     let output = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if output.isEmpty { throw TranslatorError.failed("訳が返ってきませんでした") }
+                    if output.isEmpty { throw TranslatorError.failed(L("訳が返ってきませんでした")) }
                     continuation.yield(.completed(output))
                     continuation.finish()
                 } catch {

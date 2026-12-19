@@ -130,8 +130,8 @@ public final class CodexAppServer: @unchecked Sendable {
             process = nil; stdinHandle = nil; ready = nil
             return (w, h)
         }
-        for w in waiting { w(.failure(TranslatorError.failed("codex app-server が止まりました"))) }
-        for h in handlers { h(["message": "codex app-server が止まりました"], "qt/terminated") }
+        for w in waiting { w(.failure(TranslatorError.failed(L("codex app-server が止まりました")))) }
+        for h in handlers { h(["message": L("codex app-server が止まりました")], "qt/terminated") }
     }
 
     /// 止める(使わない間・アプリを閉じるとき)
@@ -170,7 +170,7 @@ public final class CodexAppServer: @unchecked Sendable {
             write(["jsonrpc": "2.0", "id": id, "method": method, "params": params])
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
                 guard let self, let h = self.lock.withLock({ self.pending.removeValue(forKey: id) }) else { return }
-                h(.failure(TranslatorError.failed("codex app-server が \(method) に答えませんでした")))
+                h(.failure(TranslatorError.failed(L("codex app-server が \(method) に答えませんでした"))))
             }
         }
     }
@@ -182,7 +182,7 @@ public final class CodexAppServer: @unchecked Sendable {
         if let id = obj["id"] as? Int, method == nil {
             let h = lock.withLock { pending.removeValue(forKey: id) }
             if let err = obj["error"] as? [String: Any] {
-                h?(.failure(TranslatorError.failed((err["message"] as? String) ?? "codex app-server のエラー")))
+                h?(.failure(TranslatorError.failed((err["message"] as? String) ?? L("codex app-server のエラー"))))
             } else {
                 h?(.success((obj["result"] as? [String: Any]) ?? [:]))
             }
@@ -242,7 +242,7 @@ public final class CodexAppServer: @unchecked Sendable {
                         "cwd": self.workingDirectory.path,
                     ])
                     guard let tid = (thread["thread"] as? [String: Any])?["id"] as? String else {
-                        throw TranslatorError.failed("codex のスレッドを作れませんでした")
+                        throw TranslatorError.failed(L("codex のスレッドを作れませんでした"))
                     }
                     state.threadID = tid
                     let finished: Void = try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
@@ -257,19 +257,19 @@ public final class CodexAppServer: @unchecked Sendable {
                                     }
                                 case "error":
                                     if params["willRetry"] as? Bool == true { break }
-                                    let m = ((params["error"] as? [String: Any])?["message"] as? String) ?? "Codex が失敗しました"
+                                    let m = ((params["error"] as? [String: Any])?["message"] as? String) ?? L("Codex が失敗しました")
                                     state.error = m
                                 case "turn/completed":
                                     let turn = params["turn"] as? [String: Any]
                                     let status = turn?["status"] as? String
                                     if status == "failed" || status == "interrupted" {
-                                        let m = ((turn?["error"] as? [String: Any])?["message"] as? String) ?? state.error ?? "Codex が失敗しました"
+                                        let m = ((turn?["error"] as? [String: Any])?["message"] as? String) ?? state.error ?? L("Codex が失敗しました")
                                         once.run { done.resume(throwing: TranslatorError.failed(m)) }
                                     } else {
                                         once.run { done.resume() }
                                     }
                                 case "qt/terminated":
-                                    once.run { done.resume(throwing: TranslatorError.failed((params["message"] as? String) ?? "codex が止まりました")) }
+                                    once.run { done.resume(throwing: TranslatorError.failed((params["message"] as? String) ?? L("codex が止まりました"))) }
                                 default:
                                     break
                                 }
@@ -277,7 +277,7 @@ public final class CodexAppServer: @unchecked Sendable {
                         }
                         // 何も終わりが来ないときの逃げ道
                         DispatchQueue.global().asyncAfter(deadline: .now() + 180) {
-                            once.run { done.resume(throwing: TranslatorError.failed("Codex から 3 分たっても終わりが届きませんでした")) }
+                            once.run { done.resume(throwing: TranslatorError.failed(L("Codex から 3 分たっても終わりが届きませんでした"))) }
                         }
                         var items: [[String: Any]] = [["type": "text", "text": input]]
                         for path in imagePaths { items.append(["type": "localImage", "path": path]) }
@@ -293,7 +293,7 @@ public final class CodexAppServer: @unchecked Sendable {
                     _ = finished
                     self.forget(tid)
                     let output = state.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if output.isEmpty { throw TranslatorError.failed(state.error ?? "訳が返ってきませんでした") }
+                    if output.isEmpty { throw TranslatorError.failed(state.error ?? L("訳が返ってきませんでした")) }
                     continuation.yield(.completed(output))
                     continuation.finish()
                 } catch {

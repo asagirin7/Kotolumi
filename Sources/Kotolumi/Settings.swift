@@ -62,9 +62,9 @@ enum QuickTrigger: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .shortcut: return "ショートカット"
-        case .doubleCopy: return "⌘C 連打"
-        case .both: return "両方"
+        case .shortcut: return L("ショートカット")
+        case .doubleCopy: return L("⌘C 連打")
+        case .both: return L("両方")
         }
     }
 
@@ -82,9 +82,9 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .auto: return "自動"
-        case .light: return "ライト"
-        case .dark: return "ダーク"
+        case .auto: return L("自動")
+        case .light: return L("ライト")
+        case .dark: return L("ダーク")
         }
     }
 
@@ -177,10 +177,43 @@ final class AppSettings: ObservableObject {
         set { historyRetentionRaw = newValue.rawValue }
     }
 
+    /// 訳す先と、原文が同じ言語のときの言語の既定。
+    /// 前から使っている人(このアプリの設定がもう残っている人)は、前の既定(日本語へ・同じなら英語へ)のまま変えない。
+    /// 初めての人は mac の言語の並びから選ぶ: 一番上の言語(一覧に無ければ英語)へ訳し、同じなら次の言語
+    /// (無ければ英語。一番上が英語なら日本語)へ。
+    static func defaultLanguages(defaults: UserDefaults,
+                                 preferred: [String] = Locale.preferredLanguages) -> (target: String, fallback: String) {
+        let usedBefore = ["modelID", "modelCatalog", "seenModelIDs", "hotKey", "setupDone", "setupStep", "historyRetention"]
+            .contains { defaults.object(forKey: $0) != nil }
+        if usedBefore { return ("ja", "en") }
+        var codes: [String] = []
+        for c in preferred.compactMap(supportedCode) where !codes.contains(c) { codes.append(c) }
+        let target = codes.first ?? "en"
+        let fallback = codes.dropFirst().first ?? (target == "en" ? "ja" : "en")
+        return (target, fallback)
+    }
+
+    /// mac の言語の名前(ja-JP・zh-Hant-TW・en-GB など)を、訳す先の一覧の code にする。一覧に無ければ nil
+    static func supportedCode(_ identifier: String) -> String? {
+        let locale = Locale(identifier: identifier)
+        guard let lang = locale.language.languageCode?.identifier else { return nil }
+        if lang == "zh" {
+            let script = locale.language.script?.identifier
+            let region = locale.language.region?.identifier ?? ""
+            if script == "Hant" || ["TW", "HK", "MO"].contains(region) { return "zh-Hant" }
+            return "zh-Hans"
+        }
+        return Language.all.contains { $0.code == lang } ? lang : nil
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        targetCode = defaults.string(forKey: "targetCode") ?? "ja"
-        fallbackCode = defaults.string(forKey: "fallbackCode") ?? "en"
+        // 訳す先の既定は初めて開いたときに決めて残す(後で mac の言語を変えても、黙って訳す先が変わらないように)
+        let defaultLanguages = Self.defaultLanguages(defaults: defaults)
+        if defaults.string(forKey: "targetCode") == nil { defaults.set(defaultLanguages.target, forKey: "targetCode") }
+        if defaults.string(forKey: "fallbackCode") == nil { defaults.set(defaultLanguages.fallback, forKey: "fallbackCode") }
+        targetCode = defaults.string(forKey: "targetCode") ?? defaultLanguages.target
+        fallbackCode = defaults.string(forKey: "fallbackCode") ?? defaultLanguages.fallback
         modelID = defaults.string(forKey: "modelID") ?? ModelChoice.defaultID
         modelIDWasStored = defaults.string(forKey: "modelID") != nil
         imageModelID = defaults.string(forKey: "imageModelID") ?? ""

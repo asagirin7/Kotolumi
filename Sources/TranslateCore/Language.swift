@@ -4,7 +4,7 @@ import NaturalLanguage
 /// 訳す先・原文の言語。code は BCP 47 に近い形(zh-Hans など)。
 public struct Language: Hashable, Codable, Identifiable, Sendable {
     public let code: String
-    /// 画面に出す名前(日本語)
+    /// 画面に出す名前(アプリの言語。L で引く)
     public let name: String
     /// プロンプトに書く名前(英語)
     public let englishName: String
@@ -18,20 +18,20 @@ public struct Language: Hashable, Codable, Identifiable, Sendable {
     }
 
     public static let all: [Language] = [
-        Language("ja", "日本語", "Japanese"),
-        Language("en", "英語", "English"),
-        Language("zh-Hans", "中国語(簡体)", "Simplified Chinese"),
-        Language("zh-Hant", "中国語(繁体)", "Traditional Chinese"),
-        Language("ko", "韓国語", "Korean"),
-        Language("fr", "フランス語", "French"),
-        Language("de", "ドイツ語", "German"),
-        Language("es", "スペイン語", "Spanish"),
-        Language("it", "イタリア語", "Italian"),
-        Language("pt", "ポルトガル語", "Portuguese"),
-        Language("ru", "ロシア語", "Russian"),
-        Language("vi", "ベトナム語", "Vietnamese"),
-        Language("th", "タイ語", "Thai"),
-        Language("id", "インドネシア語", "Indonesian"),
+        Language("ja", L("日本語"), "Japanese"),
+        Language("en", L("英語"), "English"),
+        Language("zh-Hans", L("中国語(簡体)"), "Simplified Chinese"),
+        Language("zh-Hant", L("中国語(繁体)"), "Traditional Chinese"),
+        Language("ko", L("韓国語"), "Korean"),
+        Language("fr", L("フランス語"), "French"),
+        Language("de", L("ドイツ語"), "German"),
+        Language("es", L("スペイン語"), "Spanish"),
+        Language("it", L("イタリア語"), "Italian"),
+        Language("pt", L("ポルトガル語"), "Portuguese"),
+        Language("ru", L("ロシア語"), "Russian"),
+        Language("vi", L("ベトナム語"), "Vietnamese"),
+        Language("th", L("タイ語"), "Thai"),
+        Language("id", L("インドネシア語"), "Indonesian"),
     ]
 
     public static let japanese = Language.all[0]
@@ -53,7 +53,7 @@ public struct Language: Hashable, Codable, Identifiable, Sendable {
         case .undetermined: return nil
         default:
             let code = lang.rawValue
-            return all.first { $0.code == code } ?? Language(code, Locale(identifier: "ja").localizedString(forLanguageCode: code) ?? code, Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code)
+            return all.first { $0.code == code } ?? Language(code, Locale(identifier: appLanguageCode).localizedString(forLanguageCode: code) ?? code, Locale(identifier: "en").localizedString(forLanguageCode: code) ?? code)
         }
     }
 
@@ -74,8 +74,8 @@ public enum TranslationMode: String, Codable, CaseIterable, Identifiable, Sendab
 
     public var title: String {
         switch self {
-        case .literal: return "そのまま"
-        case .plain: return "やさしく"
+        case .literal: return L("そのまま")
+        case .plain: return L("やさしく")
         }
     }
 }

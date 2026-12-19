@@ -54,16 +54,16 @@ struct QuestionBubble: View {
                     .fixedSize(horizontal: false, vertical: true)
                 // 操作は見えないときも場所を取る(出し入れで下の答えが動かないよう)
                 HStack(spacing: 2) {
-                    CopyButton(help: "質問をコピー", text: { followUp.question })
+                    CopyButton(help: L("質問をコピー"), text: { followUp.question })
                     // 細い pencil は隣のコピーの印より軽く見えたので、同じ四角の形の印にそろえる
-                    HintIconButton(symbol: "square.and.pencil", hint: "編集する", size: 15) {
+                    HintIconButton(symbol: "square.and.pencil", hint: L("編集する"), size: 15) {
                         draft = followUp.question
                         model.editingFollowUpID = followUp.id
                         focusTick += 1
                     }
                     Dropdown(items: {
-                        [.item("ここから下を削除", destructive: true) { model.deleteFollowUps(entryID: entry.id, from: followUp.id) }]
-                    }, tip: "その他", label: {
+                        [.item(L("ここから下を削除"), destructive: true) { model.deleteFollowUps(entryID: entry.id, from: followUp.id) }]
+                    }, tip: L("その他"), label: {
                         HintIconLabel(symbol: "ellipsis", hint: nil)
                     }, previewKey: followUp.id == DropdownPreview.followUpTarget ? "followUpMore" : nil)
                     .fixedSize()
@@ -92,9 +92,9 @@ struct QuestionBubble: View {
                     .font(.system(size: 11.5))
                     .foregroundStyle(Theme.faint)
                 Spacer()
-                SmallPill(title: "キャンセル") { model.editingFollowUpID = nil }
-                SmallPill(title: "送る", prominent: true, action: send)
-                    .tip("送る", shortcut: settings.sendKey.symbol)
+                SmallPill(title: L("キャンセル")) { model.editingFollowUpID = nil }
+                SmallPill(title: L("送る"), prominent: true, action: send)
+                    .tip(L("送る"), shortcut: settings.sendKey.symbol)
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
@@ -145,7 +145,7 @@ struct AnswerView: View {
                 case .failed?:
                     Text("回答できませんでした").foregroundStyle(Theme.danger)
                 case .done?, nil:
-                    Text(followUp.answer.isEmpty ? "回答がありません" : "回答しました").foregroundStyle(Theme.subtext)
+                    Text(followUp.answer.isEmpty ? L("回答がありません") : L("回答しました")).foregroundStyle(Theme.subtext)
                 }
                 Spacer()
                 Text(ModelChoice.find(followUp.model).shortName)
@@ -172,9 +172,9 @@ struct AnswerView: View {
                     if !running {
                         CardActions {
                             if !followUp.answer.isEmpty {
-                                CopyButton(help: "答えをコピー", text: { followUp.answer })
+                                CopyButton(help: L("答えをコピー"), text: { followUp.answer })
                             }
-                            HintIconButton(symbol: "arrow.clockwise", hint: "もう一度答えさせる") {
+                            HintIconButton(symbol: "arrow.clockwise", hint: L("もう一度答えさせる")) {
                                 model.retryFollowUp(entryID: entry.id, followUpID: followUp.id)
                             }
                         }
@@ -244,7 +244,7 @@ struct FollowUpBar: View {
             .padding(.leading, InputBar.horizontalPadding)
             .padding(.trailing, edge + InputBar.buttonSize + 10)
 
-            SendButton(enabled: !(empty || running), hint: running ? "回答を待っています" : "送る",
+            SendButton(enabled: !(empty || running), hint: running ? L("回答を待っています") : L("送る"),
                        shortcut: running ? nil : settings.sendKey.symbol, symbol: SendButton.followUpSymbol, action: model.submitFollowUp)
                 .padding(.trailing, edge)
                 .padding(.bottom, edge)

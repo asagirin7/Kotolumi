@@ -60,7 +60,7 @@ struct CopyButton: View {
         .overlay(alignment: .top) {
             if shown {
                 // 説明の吹き出しと同じ部品・同じ見た目(尾の先をボタンの上 2pt に置く)
-                TipBubble(text: "コピーしました", tail: .bottom)
+                TipBubble(text: L("コピーしました"), tail: .bottom)
                     .offset(y: -(TipBubble.bodyHeight + TipBubble.tailHeight + 2))
                     .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
                     .allowsHitTesting(false)

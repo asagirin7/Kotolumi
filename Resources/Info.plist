@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDevelopmentRegion</key><string>ja</string>
+	<!-- 画面の言語。訳は Resources/*.xcstrings を build-app.sh が .lproj にして入れる。一覧に無い言語の mac では英語 -->
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>ja</string><string>en</string><string>zh-Hans</string><string>zh-Hant</string><string>ko</string></array>
 	<key>CFBundleExecutable</key><string>Kotolumi</string>
 	<key>CFBundleIdentifier</key><string>dev.nao.Kotolumi</string>
 	<key>CFBundleName</key><string>Kotolumi</string>
@@ -10,8 +12,8 @@
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIconName</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>0.2.0</string>
-	<key>CFBundleVersion</key><string>2</string>
+	<key>CFBundleShortVersionString</key><string>0.3.0</string>
+	<key>CFBundleVersion</key><string>3</string>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>LSUIElement</key><true/>
 	<key>NSHighResolutionCapable</key><true/>

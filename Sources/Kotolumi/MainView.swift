@@ -186,7 +186,7 @@ struct SidebarView: View {
                         ForEach(section.entries) { entry in
                             HistoryRow(entry: entry, selected: entry.id == model.selectedID)
                                 .contextMenu {
-                                    Button(entry.pinned ? "ピン留めを外す" : "ピン留めする") { model.togglePin(entry.id) }
+                                    Button(entry.pinned ? L("ピン留めを外す") : L("ピン留めする")) { model.togglePin(entry.id) }
                                     Divider()
                                     if !entry.isImage { Button("原文をコピー") { copy(entry.sourceText) } }
                                     if let t = entry.output(.literal) { Button("訳をコピー") { copy(t) } }
@@ -204,7 +204,7 @@ struct SidebarView: View {
             Rectangle().fill(Theme.stroke).frame(height: 1).padding(.horizontal, 14)
             // 歯車は左端、モデルのボタンは右端。モデル名が長ければ歯車に重ならないよう省略する
             HStack(spacing: 6) {
-                IconButton(symbol: "gearshape", help: "設定(⌘,)", action: openSettings)
+                IconButton(symbol: "gearshape", help: L("設定(⌘,)"), action: openSettings)
                 Spacer(minLength: 8)
                 if swapped {
                     TargetMenu()
@@ -271,11 +271,11 @@ struct HistoryRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if hover {
                 RowIconButton(symbol: entry.pinned ? "pin.slash" : "pin",
-                              help: entry.pinned ? "ピン留めを外す" : "ピン留めする(残す期間が過ぎても消えない)") {
+                              help: entry.pinned ? L("ピン留めを外す") : L("ピン留めする(残す期間が過ぎても消えない)")) {
                     model.togglePin(entry.id)
                 }
                 if !entry.pinned {
-                    RowIconButton(symbol: "trash", help: "履歴から消す") {
+                    RowIconButton(symbol: "trash", help: L("履歴から消す")) {
                         withAnimation(.easeOut(duration: 0.18)) { model.delete(entry.id) }
                     }
                 }
@@ -326,7 +326,7 @@ struct TargetMenu: View {
             Language.all.map { lang in
                 .item(lang.name, id: lang.code, checked: lang.code == settings.targetCode) { settings.targetCode = lang.code }
             }
-        }, tip: "訳す先の言語", label: {
+        }, tip: L("訳す先の言語"), label: {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .bold))
                 Text(settings.target.name).font(.system(size: 13, weight: .semibold))
@@ -357,9 +357,9 @@ struct ModelMenu: View {
                 PopupItem.item(m.name, id: m.id, symbol: m.symbol, checked: m.id == settings.modelID) { settings.modelID = m.id }
             } + [
                 .divider("models"),
-                .item(fresh.isEmpty ? "モデルを選ぶ…" : "新しいモデルがあります(\(fresh.count))…", id: "open-settings") { model.openSettings(focus: .models) },
+                .item(fresh.isEmpty ? L("モデルを選ぶ…") : L("新しいモデルがあります(\(fresh.count))…"), id: "open-settings") { model.openSettings(focus: .models) },
             ]
-        }, tip: "翻訳に使うモデル", label: {
+        }, tip: L("翻訳に使うモデル"), label: {
             HStack(spacing: 6) {
                 Image(systemName: settings.model.symbol).font(.system(size: 11, weight: .bold))
                 // 名前は文字の幅まで。行に入りきらなければ右端をフェードする(歯車に重ならない)
@@ -506,7 +506,7 @@ struct SourceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Text(entry.isImage ? "画像" : (entry.sourceLanguage.map { Language.named($0).name } ?? "自動"))
+                Text(entry.isImage ? L("画像") : (entry.sourceLanguage.map { Language.named($0).name } ?? L("自動")))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.subtext)
                 Image(systemName: "arrow.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.faint)
@@ -514,7 +514,7 @@ struct SourceCard: View {
                     Language.all.map { lang in
                         .item(lang.name, id: lang.code, checked: lang.code == entry.targetLanguage) { model.retranslate(entry.id, to: lang) }
                     }
-                }, tip: "訳す先を変えて訳し直す", label: {
+                }, tip: L("訳す先を変えて訳し直す"), label: {
                     HStack(spacing: 6) {
                         Text(Language.named(entry.targetLanguage).name).font(.system(size: 13, weight: .semibold))
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.accent.opacity(0.8))
@@ -547,11 +547,11 @@ struct SourceCard: View {
 
             CardActions {
                 if entry.isImage {
-                    CopyButton(help: "画像をコピー", text: { "" }, image: { model.imageURLs(entry) }, previewCopied: model.previewCopied)
+                    CopyButton(help: L("画像をコピー"), text: { "" }, image: { model.imageURLs(entry) }, previewCopied: model.previewCopied)
                 } else {
-                    CopyButton(help: "原文をコピー", text: { entry.sourceText }, previewCopied: model.previewCopied)
+                    CopyButton(help: L("原文をコピー"), text: { entry.sourceText }, previewCopied: model.previewCopied)
                 }
-                HintIconButton(symbol: "arrow.clockwise", hint: "訳し直す") { model.retranslate(entry.id) }
+                HintIconButton(symbol: "arrow.clockwise", hint: L("訳し直す")) { model.retranslate(entry.id) }
             } trailing: {
                 Text(entry.createdAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 12))
@@ -573,9 +573,9 @@ struct StatusLine: View {
     private var modelLabel: String {
         let used = ModelChoice.find(entry.model)
         if entry.isImage, used.id != settings.modelID, !settings.model.supportsImages {
-            return "\(used.name)(画像は \(settings.model.shortName) で読めないため)"
+            return L("\(used.name)(画像は \(settings.model.shortName) で読めないため)")
         }
-        return entry.isImage ? "\(used.name)・画像" : used.shortName
+        return entry.isImage ? L("\(used.name)・画像") : used.shortName
     }
 
     var body: some View {
@@ -595,7 +595,7 @@ struct StatusLine: View {
                 .animation(.easeOut(duration: 0.5), value: running)
             switch st?.phase {
             case .waiting?, .streaming?:
-                Text(model.tab == .plain ? "やさしく書き直しています…" : "訳しています…")
+                Text(model.tab == .plain ? L("やさしく書き直しています…") : L("訳しています…"))
                     .foregroundStyle(Theme.subtext)
             case .failed(let message)?:
                 Text("訳せませんでした").foregroundStyle(Theme.danger)
@@ -605,7 +605,7 @@ struct StatusLine: View {
                 if let s = st?.elapsed {
                     Text("·").foregroundStyle(Theme.faint)
                     // 数字だけが静かに替わる(等幅の数字・動きなし)
-                    Text(String(format: "%.1f 秒", s)).foregroundStyle(Theme.faint)
+                    Text(String(format: L("%.1f 秒"), s)).foregroundStyle(Theme.faint)
                         .monospacedDigit()
                         .contentTransition(.identity)
                 }
@@ -660,8 +660,8 @@ struct ResultCard: View {
                     .transition(.opacity)
                 // 同じ文を前の結果で出したとき用に、ここからも訳し直せる(いまのモデルで、この履歴を書き換える)
                 CardActions {
-                    CopyButton(help: "訳をコピー", text: { text }, previewCopied: model.previewCopied)
-                    HintIconButton(symbol: "arrow.clockwise", hint: "訳し直す") { model.retranslate(entry.id) }
+                    CopyButton(help: L("訳をコピー"), text: { text }, previewCopied: model.previewCopied)
+                    HintIconButton(symbol: "arrow.clockwise", hint: L("訳し直す")) { model.retranslate(entry.id) }
                 }
             }
         }
@@ -1042,7 +1042,7 @@ struct SourceText: View {
             .simultaneousGesture(TapGesture().onEnded { if !model.sourceExpanded { withAnimation(.easeInOut(duration: 0.22)) { model.sourceExpanded = true } } })
             .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hover = h } }
             .pointerStyle(expanded ? .default : .link)
-            .tip(expanded ? nil : "全文を出す")
+            .tip(expanded ? nil : L("全文を出す"))
     }
 
     private func measure(lines: Int?, _ set: @escaping (CGFloat) -> Void) -> some View {
@@ -1138,7 +1138,7 @@ struct SourceImage: View {
                 .onTapGesture { if collapsed { withAnimation(.easeInOut(duration: 0.22)) { model.sourceExpanded = true } } }
                 .onHover { hover = $0 }
                 .pointerStyle(collapsed ? .link : .default)
-                .tip(collapsed ? "全体を出す" : nil)
+                .tip(collapsed ? L("全体を出す") : nil)
             }
             if overflow {
                 ExpandButton(expanded: $model.sourceExpanded)
@@ -1173,7 +1173,7 @@ struct ExpandButton: View {
         .buttonStyle(.plain)
         .pointerStyle(.link)
         .onHover { hover = $0 }
-        .tip(expanded ? "たたむ" : "全文を出す")
-        .accessibilityLabel(expanded ? "たたむ" : "全文を出す")
+        .tip(expanded ? L("たたむ") : L("全文を出す"))
+        .accessibilityLabel(expanded ? L("たたむ") : L("全文を出す"))
     }
 }

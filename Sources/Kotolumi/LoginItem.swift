@@ -1,3 +1,4 @@
+import TranslateCore
 import AppKit
 import ServiceManagement
 
@@ -21,7 +22,7 @@ enum LoginItem {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             return nil
         } catch {
-            return (on ? "ログイン時の起動を設定できませんでした: " : "ログイン時の起動を外せませんでした: ") + error.localizedDescription
+            return (on ? L("ログイン時の起動を設定できませんでした: ") : L("ログイン時の起動を外せませんでした: ")) + error.localizedDescription
         }
     }
 

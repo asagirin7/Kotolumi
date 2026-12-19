@@ -15,40 +15,40 @@ enum SetupStep: Int, CaseIterable, Identifiable {
     /// 左の列の名前
     var railTitle: String {
         switch self {
-        case .welcome: return "ようこそ"
-        case .access: return "文字を読む許可"
-        case .screen: return "画像の翻訳"
-        case .ai: return "翻訳に使う AI"
-        case .language: return "言語"
-        case .shortcut: return "ショートカット"
-        case .tryIt: return "試してみる"
-        case .done: return "完了"
+        case .welcome: return L("ようこそ")
+        case .access: return L("文字を読む許可")
+        case .screen: return L("画像の翻訳")
+        case .ai: return L("翻訳に使う AI")
+        case .language: return L("言語")
+        case .shortcut: return L("ショートカット")
+        case .tryIt: return L("試してみる")
+        case .done: return L("完了")
         }
     }
 
     var title: String {
         switch self {
-        case .welcome: return "Kotolumi へようこそ"
-        case .access: return "選んだ文字を読む許可"
-        case .screen: return "画像を訳すための許可"
-        case .ai: return "翻訳に使う AI"
-        case .language: return "訳す先の言語"
-        case .shortcut: return "呼び出し方"
-        case .tryIt: return "試してみましょう"
-        case .done: return "準備ができました"
+        case .welcome: return L("Kotolumi へようこそ")
+        case .access: return L("選んだ文字を読む許可")
+        case .screen: return L("画像を訳すための許可")
+        case .ai: return L("翻訳に使う AI")
+        case .language: return L("訳す先の言語")
+        case .shortcut: return L("呼び出し方")
+        case .tryIt: return L("試してみましょう")
+        case .done: return L("準備ができました")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .welcome: return "選んで、押すだけ。どのアプリの文字も、その場で訳します。"
+        case .welcome: return L("選んで、押すだけ。どのアプリの文字も、その場で訳します。")
         case .access: return AccessStyle.current.subtitle
-        case .screen: return "画面の一部を切り抜いて訳すときだけ使います"
-        case .ai: return "この Mac に入っている AI を自動で探しました"
-        case .language: return "原文の言語は自動で見分けます"
-        case .shortcut: return "どのアプリからでも、この操作で訳せます"
-        case .tryIt: return "下の文を選んで、ショートカットを押してください"
-        case .done: return "設定はあとからいつでも変えられます"
+        case .screen: return L("画面の一部を切り抜いて訳すときだけ使います")
+        case .ai: return L("この Mac に入っている AI を自動で探しました")
+        case .language: return L("原文の言語は自動で見分けます")
+        case .shortcut: return L("どのアプリからでも、この操作で訳せます")
+        case .tryIt: return L("下の文を選んで、ショートカットを押してください")
+        case .done: return L("設定はあとからいつでも変えられます")
         }
     }
 
@@ -67,11 +67,11 @@ enum AccessStyle: Equatable {
         if v.majorVersion > 27 || (v.majorVersion == 27 && v.minorVersion >= 3) { return .override }
         if v.majorVersion == 27 {
             // 文言は macOS 27.3 の universalAccessAuthWarn.app の表(window.title.accessibility・message.title.formatter.accessibility)
-            return .toggle(listName: "デバイスの制御とデータへのアクセス",
-                           promptTitle: "“Kotolumi”から、このMacの制御とデータへのアクセス権を求められています。")
+            return .toggle(listName: L("デバイスの制御とデータへのアクセス"),
+                           promptTitle: L("“Kotolumi”から、このMacの制御とデータへのアクセス権を求められています。"))
         }
-        return .toggle(listName: "アクセシビリティ",
-                       promptTitle: "“Kotolumi”から、アクセシビリティ機能を使用してこのコンピュータを制御するアクセスが要求されました。")
+        return .toggle(listName: L("アクセシビリティ"),
+                       promptTitle: L("“Kotolumi”から、アクセシビリティ機能を使用してこのコンピュータを制御するアクセスが要求されました。"))
     }
 
     static var current: AccessStyle { forOS(ProcessInfo.processInfo.operatingSystemVersion) }
@@ -81,15 +81,15 @@ enum AccessStyle: Equatable {
     /// システム設定の一覧の名前
     var listName: String {
         switch self {
-        case .override: return "システムとアプリの保護の上書き"
+        case .override: return L("システムとアプリの保護の上書き")
         case .toggle(let name, _): return name
         }
     }
 
     var subtitle: String {
         switch self {
-        case .override: return "システム設定の一覧に Kotolumi を足します"
-        case .toggle: return "macOS の確認が出たら、一覧で Kotolumi をオンにします"
+        case .override: return L("システム設定の一覧に Kotolumi を足します")
+        case .toggle: return L("macOS の確認が出たら、一覧で Kotolumi をオンにします")
         }
     }
 }
@@ -104,29 +104,29 @@ enum AccessHint: Int, CaseIterable, Identifiable {
 
     var chip: String {
         switch self {
-        case .open: return "開く"
-        case .add: return "＋で追加"
-        case .override: return "上書きを選ぶ"
-        case .confirm: return "OK を押す"
-        case .prompt: return "開く"
-        case .toggle: return "スイッチをオン"
+        case .open: return L("開く")
+        case .add: return L("＋で追加")
+        case .override: return L("上書きを選ぶ")
+        case .confirm: return L("OK を押す")
+        case .prompt: return L("開く")
+        case .toggle: return L("スイッチをオン")
         }
     }
 
     func caption(_ style: AccessStyle) -> String {
         switch self {
         case .open:
-            return "「システム設定を開く」を押すと、この画面が開きます。開かないときは、システム設定 › プライバシーとセキュリティ › システムとアプリの保護の上書き。"
+            return L("「システム設定を開く」を押すと、この画面が開きます。開かないときは、システム設定 › プライバシーとセキュリティ › システムとアプリの保護の上書き。")
         case .add:
-            return "一覧の下の「＋」を押し、「最近の要求」にある Kotolumi を選びます。"
+            return L("一覧の下の「＋」を押し、「最近の要求」にある Kotolumi を選びます。")
         case .override:
-            return "「システム保護を上書き」を押します。「アプリを選択」では、選んだアプリの中でしか訳せません。"
+            return L("「システム保護を上書き」を押します。「アプリを選択」では、選んだアプリの中でしか訳せません。")
         case .confirm:
-            return "5 つの「OK」を押すと、左下の「システムとアプリの保護の上書きを許可」が押せるようになります。押したら Mac のパスワード(または Touch ID)で終わりです。"
+            return L("5 つの「OK」を押すと、左下の「システムとアプリの保護の上書きを許可」が押せるようになります。押したら Mac のパスワード(または Touch ID)で終わりです。")
         case .prompt:
-            return "この確認が出たら、左の「システム設定を開く」を押します。出ないときは、下の「システム設定を開く」から。"
+            return L("この確認が出たら、左の「システム設定を開く」を押します。出ないときは、下の「システム設定を開く」から。")
         case .toggle:
-            return "システム設定 › プライバシーとセキュリティ › \(style.listName) の一覧で、Kotolumi のスイッチをオンにします。"
+            return L("システム設定 › プライバシーとセキュリティ › \(style.listName) の一覧で、Kotolumi のスイッチをオンにします。")
         }
     }
 }
@@ -417,7 +417,7 @@ final class SetupFlow: ObservableObject {
     /// 画像で試す: 撮った画像を訳して、結果を同じ枠に出す
     func tryTranslateImage(_ file: URL) {
         guard let model, let id = model.translateImage(at: file) else {
-            tryState = .aiFailed("撮った画像を読めませんでした")
+            tryState = .aiFailed(L("撮った画像を読めませんでした"))
             return
         }
         watchTry(id)
@@ -511,11 +511,11 @@ struct SetupView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(flow.regrantOnly ? "文字を読む許可が外れています" : flow.step.title)
+            Text(flow.regrantOnly ? L("文字を読む許可が外れています") : flow.step.title)
                 .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(Theme.text)
-            Text(flow.regrantOnly ? "macOS のアップデートや入れ直しで外れることがあります。もう一度だけ許可してください"
-                 : flow.revoked == flow.step ? "許可が外されたので、この手順に戻りました。もう一度許可してください"
+            Text(flow.regrantOnly ? L("macOS のアップデートや入れ直しで外れることがあります。もう一度だけ許可してください")
+                 : flow.revoked == flow.step ? L("許可が外されたので、この手順に戻りました。もう一度許可してください")
                  : flow.step == .access ? flow.accessStyle.subtitle : flow.step.subtitle)
                 .font(.system(size: 13.5))
                 .foregroundStyle(flow.revoked == flow.step && !flow.regrantOnly ? Theme.danger : Theme.subtext)
@@ -538,13 +538,13 @@ struct SetupView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             if flow.regrantOnly {
-                SetupButton(title: "あとで", kind: .plain) { flow.close?() }
+                SetupButton(title: L("あとで"), kind: .plain) { flow.close?() }
             } else if flow.step != .welcome {
-                SetupButton(title: "戻る", kind: .secondary, symbol: "chevron.left") { flow.back() }
+                SetupButton(title: L("戻る"), kind: .secondary, symbol: "chevron.left") { flow.back() }
             }
             Spacer(minLength: 0)
             if !flow.regrantOnly && flow.step.skippable && !(flow.step == .access && flow.accessGranted) && !(flow.step == .screen && flow.screenGranted) {
-                SetupButton(title: flow.step == .screen ? "使わない・あとで" : "あとで", kind: .plain) { flow.skip() }
+                SetupButton(title: flow.step == .screen ? L("使わない・あとで") : L("あとで"), kind: .plain) { flow.skip() }
             }
             SetupButton(title: primaryTitle, kind: .primary, enabled: primaryEnabled) { primary() }
         }
@@ -552,12 +552,12 @@ struct SetupView: View {
     }
 
     private var primaryTitle: String {
-        if flow.regrantOnly { return flow.accessGranted ? "閉じる" : "許可を待っています" }
+        if flow.regrantOnly { return flow.accessGranted ? L("閉じる") : L("許可を待っています") }
         switch flow.step {
-        case .welcome: return "はじめる"
-        case .done: return "使いはじめる"
-        case .tryIt: if case .success = flow.tryState { return "次へ" } else { return "飛ばして次へ" }
-        default: return "次へ"
+        case .welcome: return L("はじめる")
+        case .done: return L("使いはじめる")
+        case .tryIt: if case .success = flow.tryState { return L("次へ") } else { return L("飛ばして次へ") }
+        default: return L("次へ")
         }
     }
 
@@ -768,12 +768,13 @@ private struct WelcomeStep: View {
         VStack(alignment: .leading, spacing: 26) {
             // 使い方を 3 コマで
             HStack(spacing: 0) {
-                frame(n: 1, title: "文字を選ぶ") {
+                frame(n: 1, title: L("文字を選ぶ")) {
                     VStack(alignment: .leading, spacing: 5) {
                         bar(0.9)
                         HStack(spacing: 0) {
                             bar(0.22)
-                            Text("notes now sync").font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.text)
+                            Text(SetupSample.snippet(SetupSample.sourceCode(target: settings.targetCode)))
+                                .font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
                                 .padding(.horizontal, 3).background(Theme.accent.opacity(0.28)).padding(.horizontal, 3)
                             bar(0.25)
                         }
@@ -781,13 +782,15 @@ private struct WelcomeStep: View {
                     }
                 }
                 arrow
-                frame(n: 2, title: "ショートカットを押す") {
+                frame(n: 2, title: L("ショートカットを押す")) {
                     KeyCaps(combo: settings.hotKey).scaleEffect(0.95)
                 }
                 arrow
-                frame(n: 3, title: "その場で訳が出る") {
+                frame(n: 3, title: L("その場で訳が出る")) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("メモが同期されます").font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.text)
+                        Text(SetupSample.short(settings.targetCode, period: false))
+                            .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.text)
+                            .lineLimit(1).minimumScaleFactor(0.6)
                         bar(0.85)
                         bar(0.55)
                     }
@@ -801,10 +804,10 @@ private struct WelcomeStep: View {
                 Text("これから 2〜3 分で、次のことを決めます")
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(Theme.subtext)
-                todo("lock.open", "文字を読む許可", "選んだ文字を読むのに必要です")
-                todo("viewfinder", "画像の翻訳", "使わないなら飛ばせます")
-                todo("sparkles", "翻訳に使う AI", "入っている AI を自動で探します")
-                todo("keyboard", "言語とショートカット", "最後に、実際に 1 回訳して確かめます")
+                todo("lock.open", L("文字を読む許可"), L("選んだ文字を読むのに必要です"))
+                todo("viewfinder", L("画像の翻訳"), L("使わないなら飛ばせます"))
+                todo("sparkles", L("翻訳に使う AI"), L("入っている AI を自動で探します"))
+                todo("keyboard", L("言語とショートカット"), L("最後に、実際に 1 回訳して確かめます"))
             }
         }
     }
@@ -906,9 +909,9 @@ private struct AccessStep: View {
                 .frame(height: 38, alignment: .topLeading)
 
             StatusStrip(done: flow.accessGranted,
-                        text: flow.accessGranted ? "許可されました。次へ進めます" : "許可を待っています(許可されたら自動で進みます)") {
+                        text: flow.accessGranted ? L("許可されました。次へ進めます") : L("許可を待っています(許可されたら自動で進みます)")) {
                 if !flow.accessGranted {
-                    SetupButton(title: "システム設定を開く", kind: .secondary, symbol: "arrow.up.forward.app") { flow.openAccessSettings() }
+                    SetupButton(title: L("システム設定を開く"), kind: .secondary, symbol: "arrow.up.forward.app") { flow.openAccessSettings() }
                 }
             }
             Text("macOS の確認画面は強い言い方ですが、Kotolumi が読むのはショートカットを押したときに選んでいる文字だけで、訳すときだけ AI に送ります。")
@@ -923,8 +926,8 @@ private struct AccessStep: View {
 
     private var grantedCaption: String {
         flow.accessStyle == .override
-            ? "一覧に Kotolumi が「このMac全体とすべてのアプリを制御します」で並べば完了です。"
-            : "一覧の Kotolumi のスイッチがオンになっていれば完了です。"
+            ? L("一覧に Kotolumi が「このMac全体とすべてのアプリを制御します」で並べば完了です。")
+            : L("一覧の Kotolumi のスイッチがオンになっていれば完了です。")
     }
 
     private func hintChip(_ h: AccessHint, number: Int) -> some View {
@@ -993,7 +996,7 @@ private extension View {
 
 /// システム設定の窓の略図
 private struct SketchSettingsWindow<Content: View>: View {
-    var selected = "プライバシーとセキュリティ"
+    var selected = L("プライバシーとセキュリティ")
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -1003,7 +1006,7 @@ private struct SketchSettingsWindow<Content: View>: View {
                     ForEach([Color.red, .yellow, .green], id: \.self) { c in Circle().fill(c.opacity(0.85)).frame(width: 8, height: 8) }
                 }
                 .padding(.bottom, 8)
-                ForEach(["一般", "外観", "プライバシーとセキュリティ", "デスクトップとDock"], id: \.self) { item in
+                ForEach([L("一般"), L("外観"), L("プライバシーとセキュリティ"), L("デスクトップとDock")], id: \.self) { item in
                     Text(item)
                         .font(.system(size: 10, weight: item == selected ? .semibold : .regular))
                         .foregroundStyle(item == selected ? Color.white : SketchColor.text)
@@ -1033,7 +1036,7 @@ private struct SketchSettingsWindow<Content: View>: View {
 private struct SketchAppRow: View {
     let name: String
     var mark: AnyView = AnyView(RoundedRectangle(cornerRadius: 5).fill(SketchColor.sub.opacity(0.35)))
-    var detail = "このMac全体とすべてのアプリを制御します"
+    var detail = L("このMac全体とすべてのアプリを制御します")
 
     var body: some View {
         HStack(spacing: 8) {
@@ -1053,13 +1056,15 @@ private struct SketchAppRow: View {
 }
 
 private struct SketchPaneTitle: View {
-    var title = "システムとアプリの保護の上書き"
-    var detail = "Macとアプリを完全に制御できるアプリの一覧"
+    var title = L("システムとアプリの保護の上書き")
+    var detail = L("Macとアプリを完全に制御できるアプリの一覧")
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.system(size: 12.5, weight: .bold)).foregroundStyle(SketchColor.text)
+            // 言語によっては長いので、略図の幅に収まるよう縮める(はみ出して切れないように)
             Text(detail)
-                .font(.system(size: 8.5)).foregroundStyle(SketchColor.sub).fixedSize()
+                .font(.system(size: 8.5)).foregroundStyle(SketchColor.sub)
+                .lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }
@@ -1105,7 +1110,7 @@ private struct SketchOpen: View {
         SketchSettingsWindow {
             VStack(alignment: .leading, spacing: 10) {
                 SketchPaneTitle().ring(6)
-                SketchList(rows: ["Raycast", "ターミナル"]) { PlusMinus() }
+                SketchList(rows: ["Raycast", L("ターミナル")]) { PlusMinus() }
             }
         }
     }
@@ -1172,10 +1177,10 @@ private struct SketchOverride: View {
                 .font(.system(size: 8.5)).foregroundStyle(SketchColor.sub).multilineTextAlignment(.center)
             Rectangle().fill(SketchColor.line).frame(height: 1).padding(.horizontal, -16)
             HStack(spacing: 8) {
-                dialogButton("システム保護を上書き").ring(9)
+                dialogButton(L("システム保護を上書き")).ring(9)
                 Spacer(minLength: 0)
-                dialogButton("キャンセル")
-                dialogButton("アプリを選択", primary: true)
+                dialogButton(L("キャンセル"))
+                dialogButton(L("アプリを選択"), primary: true)
             }
         }
     }
@@ -1193,11 +1198,11 @@ private func dialogButton(_ title: String, primary: Bool = false, dim: Bool = fa
 private struct SketchConfirm: View {
     // 「OK」を全部押すと左下のボタンが押せるようになる(macOS 27.3 の実物に合わせる)
     private let items: [(String, String)] = [
-        ("すべてのデータの読み取り、変更、削除、および書き出し", "photo"),
-        ("非表示の写真と最近削除した写真を表示", "lock.fill"),
-        ("履歴を確認し、あなた本人としてウェブサイトで閲覧", "lock.fill"),
-        ("このMac、アプリ、および設定を制御", "lock.fill"),
-        ("すべての読み取りと監視", "lock.fill"),
+        (L("すべてのデータの読み取り、変更、削除、および書き出し"), "photo"),
+        (L("非表示の写真と最近削除した写真を表示"), "lock.fill"),
+        (L("履歴を確認し、あなた本人としてウェブサイトで閲覧"), "lock.fill"),
+        (L("このMac、アプリ、および設定を制御"), "lock.fill"),
+        (L("すべての読み取りと監視"), "lock.fill"),
     ]
     var body: some View {
         SketchDialog(width: 340, spacing: 6, padding: 11) {
@@ -1224,9 +1229,9 @@ private struct SketchConfirm: View {
             }
             .ring(8)
             HStack {
-                dialogButton("システムとアプリの保護の上書きを許可", dim: true)
+                dialogButton(L("システムとアプリの保護の上書きを許可"), dim: true)
                 Spacer(minLength: 0)
-                dialogButton("キャンセル")
+                dialogButton(L("キャンセル"))
             }
         }
     }
@@ -1261,7 +1266,7 @@ private struct SketchGranted: View {
 private struct SketchPrompt: View {
     // macOS の確認の窓(上に窓の名前、左に錠前、右に文、下に「?」「システム設定を開く」「拒否」)。形は本人のスクショに合わせる
     let title: String
-    var windowTitle = "画面収録"
+    var windowTitle = L("画面収録")
     var badge = "record.circle"
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1288,8 +1293,8 @@ private struct SketchPrompt: View {
                 Text("?").font(.system(size: 11, weight: .semibold)).foregroundStyle(SketchColor.text)
                     .frame(width: 20, height: 20).background(Circle().fill(SketchColor.sub.opacity(0.14)))
                 Spacer(minLength: 0)
-                dialogButton("システム設定を開く").ring(9)
-                dialogButton("拒否")
+                dialogButton(L("システム設定を開く")).ring(9)
+                dialogButton(L("拒否"))
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
         }
@@ -1332,7 +1337,7 @@ private struct SketchSwitchRow: View {
 /// 一覧で Kotolumi のスイッチをオンにする所(granted ならオンになった所)
 private struct SketchToggleList: View {
     let listName: String
-    var detail = "以下のアプリにコンピュータの制御を許可"
+    var detail = L("以下のアプリにコンピュータの制御を許可")
     let granted: Bool
 
     var body: some View {
@@ -1368,17 +1373,17 @@ enum ScreenHint: Int, CaseIterable, Identifiable {
 
     var chip: String {
         switch self {
-        case .ask: return "確認"
-        case .toggle: return "スイッチをオン"
-        case .relaunch: return "開き直す"
+        case .ask: return L("確認")
+        case .toggle: return L("スイッチをオン")
+        case .relaunch: return L("開き直す")
         }
     }
 
     var caption: String {
         switch self {
-        case .ask: return "「許可する」(または下の「システム設定を開く」)を押すと、この「画面収録」の確認が出ます。左の「システム設定を開く」を押します。"
-        case .toggle: return "システム設定 › プライバシーとセキュリティ › 画面収録とシステムオーディオ録音 で、Kotolumi のスイッチをオンにします。"
-        case .relaunch: return "「終了して再度開く」を押してください。Kotolumi が開き直し、セットアップはこの画面から続きます。"
+        case .ask: return L("「許可する」(または下の「システム設定を開く」)を押すと、この「画面収録」の確認が出ます。左の「システム設定を開く」を押します。")
+        case .toggle: return L("システム設定 › プライバシーとセキュリティ › 画面収録とシステムオーディオ録音 で、Kotolumi のスイッチをオンにします。")
+        case .relaunch: return L("「終了して再度開く」を押してください。Kotolumi が開き直し、セットアップはこの画面から続きます。")
         }
     }
 }
@@ -1403,7 +1408,7 @@ private struct ScreenStep: View {
                     SketchToggleList(listName: Self.listName, detail: Self.listDetail, granted: true)
                 } else {
                     switch flow.screenHint {
-                    case .ask: SketchPrompt(title: "“Kotolumi” でこのコンピュータの画面とオーディオを記録しようとしています。")
+                    case .ask: SketchPrompt(title: L("“Kotolumi” でこのコンピュータの画面とオーディオを記録しようとしています。"))
                     case .toggle: SketchToggleList(listName: Self.listName, detail: Self.listDetail, granted: false)
                     case .relaunch: SketchRelaunch()
                     }
@@ -1418,7 +1423,7 @@ private struct ScreenStep: View {
                 flow.screenHint = ScreenHint(rawValue: $0) ?? .ask
             })
 
-            Text(flow.screenGranted ? "一覧の Kotolumi のスイッチがオンになっていれば完了です。" : flow.screenHint.caption)
+            Text(flow.screenGranted ? L("一覧の Kotolumi のスイッチがオンになっていれば完了です。") : flow.screenHint.caption)
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.text)
                 .lineSpacing(3)
@@ -1427,21 +1432,22 @@ private struct ScreenStep: View {
 
             StatusStrip(done: flow.screenGranted, text: screenStatus) {
                 if !flow.screenGranted {
-                    SetupButton(title: flow.screenRequested ? "システム設定を開く" : "許可する", kind: .secondary,
+                    SetupButton(title: flow.screenRequested ? L("システム設定を開く") : L("許可する"), kind: .secondary,
                                 symbol: flow.screenRequested ? "arrow.up.forward.app" : nil) { flow.requestScreen() }
                 }
             }
             Text("画面の一部を囲んで、その文字を訳します(呼び出しは \((settings.imageHotKey ?? .imageDefault).display))。撮った画像は訳すときだけ AI に送ります。")
                 .font(.system(size: 11.5)).foregroundStyle(Theme.faint)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    static let listName = "画面収録とシステムオーディオ録音"
-    static let listDetail = "ほかのアプリケーションの使用中でも、画面の内容の記録を許可"
+    static let listName = L("画面収録とシステムオーディオ録音")
+    static let listDetail = L("ほかのアプリケーションの使用中でも、画面の内容の記録を許可")
 
     private var screenStatus: String {
-        if flow.screenGranted { return "許可されました。次へ進めます" }
-        return flow.screenRequested ? "許可を待っています(許可されたら自動で進みます)" : "まだ許可されていません"
+        if flow.screenGranted { return L("許可されました。次へ進めます") }
+        return flow.screenRequested ? L("許可を待っています(許可されたら自動で進みます)") : L("まだ許可されていません")
     }
 }
 
@@ -1486,7 +1492,7 @@ struct SketchPager: ViewModifier {
                 .contentShape(Rectangle())
                 .onTapGesture { if enabled, index < count - 1 { set(index + 1) } }
             HStack(spacing: 10) {
-                step("chevron.left", "前の図", to: index - 1, leading: true)
+                step("chevron.left", L("前の図"), to: index - 1, leading: true)
                 Spacer(minLength: 0)
                 HStack(spacing: 5) {
                     ForEach(0..<count, id: \.self) { i in
@@ -1495,11 +1501,11 @@ struct SketchPager: ViewModifier {
                             .contentShape(Rectangle().inset(by: -6))
                             .onTapGesture { if enabled { set(i) } }
                     }
-                    Text(enabled ? "図 \(index + 1) / \(count)" : "完了").font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                    Text(enabled ? L("図 \(index + 1) / \(count)") : L("完了")).font(.system(size: 11.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(Theme.subtext).padding(.leading, 4)
                 }
                 Spacer(minLength: 0)
-                step("chevron.right", "次の図", to: index + 1, leading: false)
+                step("chevron.right", L("次の図"), to: index + 1, leading: false)
             }
             .frame(height: 26)
         }
@@ -1510,7 +1516,7 @@ struct SketchPager: ViewModifier {
         Button { if on { set(target) } } label: {
             HStack(spacing: 5) {
                 if leading { Image(systemName: symbol).font(.system(size: 10.5, weight: .bold)) }
-                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1).fixedSize()
                 if !leading { Image(systemName: symbol).font(.system(size: 10.5, weight: .bold)) }
             }
             .foregroundStyle(on ? (leading ? Theme.text : Theme.onAccent) : Theme.faint.opacity(0.6))
@@ -1521,7 +1527,8 @@ struct SketchPager: ViewModifier {
         .buttonStyle(.plain)
         .pointerStyle(on ? .link : nil)
         .disabled(!on)
-        .frame(width: 110, alignment: leading ? .leading : .trailing)
+        // 左右を同じ幅にして真ん中の「図 n / N」をずらさない(英語の「Previous Step」が入る幅)
+        .frame(width: 140, alignment: leading ? .leading : .trailing)
     }
 }
 
@@ -1571,12 +1578,12 @@ private struct AIStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
-                card(title: "Claude", symbol: "sparkle", status: flow.claude, note: "サブスクのまま使えます", installHint: "claude を入れる",
+                card(title: "Claude", symbol: "sparkle", status: flow.claude, note: L("サブスクのまま使えます"), installHint: L("claude を入れる"),
                      installURL: "https://docs.anthropic.com/en/docs/claude-code/setup")
-                card(title: "Codex", symbol: "chevron.left.forwardslash.chevron.right", status: flow.codex, note: "ChatGPT のサブスクで使えます", installHint: "codex を入れる",
+                card(title: "Codex", symbol: "chevron.left.forwardslash.chevron.right", status: flow.codex, note: L("ChatGPT のサブスクで使えます"), installHint: L("codex を入れる"),
                      installURL: "https://github.com/openai/codex")
                 VStack(alignment: .leading, spacing: 8) {
-                    providerHead("ローカル", "cpu")
+                    providerHead(L("ローカル"), "cpu")
                     Text("手元で動くモデルを、あとで設定から登録できます").font(.system(size: 12)).foregroundStyle(Theme.subtext)
                         .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
@@ -1659,13 +1666,13 @@ private struct LanguageStep: View {
         VStack(alignment: .leading, spacing: 18) {
             Panel(padding: 0) {
                 VStack(spacing: 0) {
-                    row("訳す先", "選んだ文字をこの言語に訳します") {
+                    row(L("訳す先"), L("選んだ文字をこの言語に訳します")) {
                         PillMenu(label: settings.target.name, items: Language.all.map { lang in
                             .item(lang.name, id: lang.code, checked: lang.code == settings.targetCode) { settings.targetCode = lang.code }
                         })
                     }
                     Rectangle().fill(Theme.stroke).frame(height: 1)
-                    row("原文が同じ言語のとき", "原文が訳す先と同じなら、代わりにこの言語へ") {
+                    row(L("原文が同じ言語のとき"), L("原文が訳す先と同じなら、代わりにこの言語へ")) {
                         PillMenu(label: settings.fallback.name, items: Language.all.map { lang in
                             .item(lang.name, id: lang.code, checked: lang.code == settings.fallbackCode) { settings.fallbackCode = lang.code }
                         })
@@ -1675,8 +1682,11 @@ private struct LanguageStep: View {
             }
             Text("たとえば").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.subtext)
             HStack(spacing: 12) {
-                example(from: "Your notes now sync.", fromLang: "英語", to: "メモが同期されます。", toLang: settings.target.name)
-                example(from: "メモが同期されます。", fromLang: settings.target.name, to: "Your notes now sync.", toLang: Language.named(settings.fallbackCode).name)
+                let source = SetupSample.sourceCode(target: settings.targetCode)
+                example(from: SetupSample.short(source), fromLang: Language.named(source).name,
+                        to: SetupSample.short(settings.targetCode), toLang: settings.target.name)
+                example(from: SetupSample.short(settings.targetCode), fromLang: settings.target.name,
+                        to: SetupSample.short(settings.fallbackCode), toLang: Language.named(settings.fallbackCode).name)
             }
         }
     }
@@ -1732,7 +1742,7 @@ private struct ShortcutStep: View {
             }
             Panel(padding: 0) {
                 VStack(spacing: 0) {
-                    row("ショートカット", settings.quickTrigger.usesShortcut ? "押すと、選んでいる文字を訳します" : "⌘C 連打だけで呼ぶので使いません") {
+                    row(L("ショートカット"), settings.quickTrigger.usesShortcut ? L("押すと、選んでいる文字を訳します") : L("⌘C 連打だけで呼ぶので使いません")) {
                         ShortcutRecorder(combo: Binding(get: { settings.hotKey }, set: { settings.hotKey = $0 ?? .default }),
                                          defaultCombo: .default, clearable: false)
                             .opacity(settings.quickTrigger.usesShortcut ? 1 : 0.4)
@@ -1744,7 +1754,7 @@ private struct ShortcutStep: View {
                             .padding(.bottom, 10)
                     }
                     Rectangle().fill(Theme.stroke).frame(height: 1)
-                    row("画像を切り抜いて翻訳", "押すとすぐ範囲選びになります") {
+                    row(L("画像を切り抜いて翻訳"), L("押すとすぐ範囲選びになります")) {
                         ShortcutRecorder(combo: $settings.imageHotKey, defaultCombo: .imageDefault, clearable: true)
                     }
                 }
@@ -1795,9 +1805,9 @@ private struct ShortcutStep: View {
 
     private func detail(_ t: QuickTrigger) -> String {
         switch t {
-        case .shortcut: return "決まったキーで呼ぶ。ほかのアプリの操作とぶつかりにくい"
-        case .doubleCopy: return "⌘C をすばやく 2 回。いつものコピーの延長で使える"
-        case .both: return "どちらでも呼べる"
+        case .shortcut: return L("決まったキーで呼ぶ。ほかのアプリの操作とぶつかりにくい")
+        case .doubleCopy: return L("⌘C をすばやく 2 回。いつものコピーの延長で使える")
+        case .both: return L("どちらでも呼べる")
         }
     }
 
@@ -1826,7 +1836,8 @@ private struct ShortcutStep: View {
 struct TryStep: View {
     @EnvironmentObject var flow: SetupFlow
     @EnvironmentObject var settings: AppSettings
-    static let sample = "Your notes now sync across devices. Changes you make on one Mac appear on the others within a few seconds."
+    /// 見本の文は訳す先と違う言語にする(ふだんは英語、訳す先が英語なら日本語)
+    var sample: String { SetupSample.long(SetupSample.sourceCode(target: settings.targetCode)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -1844,22 +1855,22 @@ struct TryStep: View {
                             }
                         }
                     }
-                    SampleText(text: Self.sample)
+                    SampleText(text: sample)
                         .frame(height: 58)
                     Rectangle().fill(Theme.stroke).frame(height: 1)
                     HStack(spacing: 8) {
                         Image(systemName: "viewfinder").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.accent)
-                        Text(flow.screenGranted || flow.preview ? "画像でも試せます。押してから上の文を囲んでください" : "画像で試すには、画像の翻訳の許可が要ります")
+                        Text(flow.screenGranted || flow.preview ? L("画像でも試せます。押してから上の文を囲んでください") : L("画像で試すには、画像の翻訳の許可が要ります"))
                             .font(.system(size: 12)).foregroundStyle(Theme.subtext)
                         Spacer(minLength: 0)
                         if let combo = settings.imageHotKey {
                             KeyCaps(combo: combo).scaleEffect(0.75, anchor: .trailing).frame(width: 64, alignment: .trailing)
                         }
                         if flow.screenGranted || flow.preview {
-                            SetupButton(title: "画像で試す", kind: .secondary, symbol: "viewfinder") { flow.startImageTry() }
+                            SetupButton(title: L("画像で試す"), kind: .secondary, symbol: "viewfinder") { flow.startImageTry() }
                                 .scaleEffect(0.85, anchor: .trailing)
                         } else {
-                            SetupButton(title: "許可の手順へ", kind: .plain) { flow.go(.screen) }
+                            SetupButton(title: L("許可の手順へ"), kind: .plain) { flow.go(.screen) }
                         }
                     }
                     .frame(height: 30)
@@ -1869,9 +1880,9 @@ struct TryStep: View {
             ZStack(alignment: .topLeading) {
                 switch flow.tryState {
                 case .waiting:
-                    hint("text.cursor", "ここに訳が出ます。ほかのアプリの文で試しても構いません")
+                    hint("text.cursor", L("ここに訳が出ます。ほかのアプリの文で試しても構いません"))
                 case .noSelection:
-                    hint("hand.point.up.left", "文字が選ばれていませんでした。上の文をなぞってから押してください")
+                    hint("hand.point.up.left", L("文字が選ばれていませんでした。上の文をなぞってから押してください"))
                 case .running(let text):
                     result(text) {
                         HStack(spacing: 8) {
@@ -1885,9 +1896,9 @@ struct TryStep: View {
                             .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.success)
                     }
                 case .cannotRead:
-                    trouble("選んだ文字を読めませんでした", "許可が済んでいないか、外れています。", button: "許可の手順に戻る") { flow.go(.access) }
+                    trouble(L("選んだ文字を読めませんでした"), L("許可が済んでいないか、外れています。"), button: L("許可の手順に戻る")) { flow.go(.access) }
                 case .aiFailed(let why):
-                    trouble("AI に届きませんでした", why, button: "AI の手順に戻る") { flow.go(.ai) }
+                    trouble(L("AI に届きませんでした"), why, button: L("AI の手順に戻る")) { flow.go(.ai) }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -1979,25 +1990,25 @@ private struct DoneStep: View {
         VStack(alignment: .leading, spacing: 18) {
             Panel(padding: 0) {
                 VStack(spacing: 0) {
-                    summary("文字を読む許可", flow.accessGranted ? "許可済み" : "あとで", ok: flow.accessGranted)
+                    summary(L("文字を読む許可"), flow.accessGranted ? L("許可済み") : L("あとで"), ok: flow.accessGranted)
                     divider
-                    summary("画像の翻訳", flow.screenGranted ? "許可済み" : "使わない・あとで", ok: flow.screenGranted)
+                    summary(L("画像の翻訳"), flow.screenGranted ? L("許可済み") : L("使わない・あとで"), ok: flow.screenGranted)
                     divider
-                    summary("モデル", settings.model.name, ok: true)
+                    summary(L("モデル"), settings.model.name, ok: true)
                     divider
-                    summary("訳す先", settings.target.name, ok: true)
+                    summary(L("訳す先"), settings.target.name, ok: true)
                     divider
-                    summary("呼び出し", settings.quickTrigger == .doubleCopy ? "⌘C 連打" : settings.hotKey.display, ok: true)
+                    summary(L("呼び出し"), settings.quickTrigger == .doubleCopy ? L("⌘C 連打") : settings.hotKey.display, ok: true)
                 }
                 .padding(.horizontal, 18)
             }
             Panel(padding: 0) {
                 VStack(spacing: 0) {
-                    toggleRow("ログイン時に起動", "Mac にログインしたら裏で起動して、ショートカットを待ちます", on: $flow.launchAtLogin)
+                    toggleRow(L("ログイン時に起動"), L("Mac にログインしたら裏で起動して、ショートカットを待ちます"), on: $flow.launchAtLogin)
                     divider
-                    toggleRow("メニューバーに表示", "オフでも、ショートカットで窓を出せます", on: $settings.showInMenuBar)
+                    toggleRow(L("メニューバーに表示"), L("オフでも、ショートカットで窓を出せます"), on: $settings.showInMenuBar)
                     divider
-                    toggleRow("Dock に表示", "ふつうのアプリのように Dock にアイコンを出します", on: $settings.showInDock)
+                    toggleRow(L("Dock に表示"), L("ふつうのアプリのように Dock にアイコンを出します"), on: $settings.showInDock)
                 }
                 .padding(.horizontal, 18)
             }
@@ -2045,7 +2056,7 @@ extension PreviewRenderer {
         flow.step = .tryIt
         var log: [String] = ["model: \(settings.modelID)"]
         let started = Date()
-        if let image { flow.tryTranslateImage(image) } else { flow.tryTranslate(TryStep.sample) }
+        if let image { flow.tryTranslateImage(image) } else { flow.tryTranslate(SetupSample.long(SetupSample.sourceCode(target: settings.targetCode))) }
         var last = ""
         while Date().timeIntervalSince(started) < 90 {
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))
@@ -2112,15 +2123,15 @@ extension PreviewRenderer {
             shot("try") { $0.step = .tryIt; $0.accessGranted = true; $0.skipped = [.screen] }
             shot("try-running") {
                 $0.step = .tryIt; $0.accessGranted = true; $0.skipped = [.screen]
-                $0.tryState = .running("メモがデバイス間で同期される")
+                $0.tryState = .running(SetupSample.short(appLanguageCode, period: false))
             }
             shot("try-success") {
                 $0.step = .tryIt; $0.accessGranted = true; $0.skipped = [.screen]
-                $0.tryState = .success("メモがデバイス間で同期されるようになりました。ある Mac で加えた変更は、数秒以内にほかの Mac にも反映されます。")
+                $0.tryState = .success(SetupSample.long(appLanguageCode))
             }
             shot("try-long") {
                 $0.step = .tryIt; $0.accessGranted = true; $0.skipped = [.screen]
-                $0.tryState = .success(String(repeating: "メモがデバイス間で同期されるようになりました。ある Mac で加えた変更は、数秒以内にほかの Mac にも反映されます。\n\n", count: 4))
+                $0.tryState = .success(String(repeating: SetupSample.long(appLanguageCode) + "\n\n", count: 4))
             }
             shot("try-cannot-read") { $0.step = .tryIt; $0.skipped = [.access, .screen]; $0.tryState = .cannotRead }
             shot("done") { $0.step = .done; $0.accessGranted = true; $0.skipped = [.screen] }
@@ -2128,4 +2139,52 @@ extension PreviewRenderer {
             shot("os27.1-regrant", style: os271) { $0.step = .access; $0.regrantOnly = true; $0.hint = .toggle }
         }
     }
+}
+
+// MARK: - 見本の文(言語ごと)
+
+/// セットアップの図と試す画面に出す見本の文。訳の見本なので、画面の言語ではなく「訳す先」などの言語で引く。
+enum SetupSample {
+    /// 見本の原文の言語: ふだんは英語、訳す先が英語なら日本語
+    static func sourceCode(target: String) -> String { target == "en" ? "ja" : "en" }
+
+    /// 短い文(言語の画面のたとえ・ようこそのコマ)。一覧に無い言語は英語
+    static func short(_ code: String, period: Bool = true) -> String {
+        let s = shortTable[code] ?? shortTable["en"]!
+        guard !period else { return s }
+        return s.trimmingCharacters(in: CharacterSet(charactersIn: ".。!"))
+    }
+
+    /// ようこそのコマで選んでいる所(文の一部)
+    static func snippet(_ code: String) -> String {
+        code == "ja" ? "メモが同期" : "notes now sync"
+    }
+
+    /// 試す画面の見本の文。ここに無い言語は英語
+    static func long(_ code: String) -> String { longTable[code] ?? longTable["en"]! }
+
+    private static let shortTable: [String: String] = [
+        "ja": "メモが同期されます。",
+        "en": "Your notes now sync.",
+        "zh-Hans": "你的备忘录现在会同步。",
+        "zh-Hant": "你的備忘錄現在會同步。",
+        "ko": "이제 메모가 동기화됩니다.",
+        "fr": "Vos notes sont désormais synchronisées.",
+        "de": "Deine Notizen werden jetzt synchronisiert.",
+        "es": "Tus notas ahora se sincronizan.",
+        "it": "Ora le tue note si sincronizzano.",
+        "pt": "Suas notas agora são sincronizadas.",
+        "ru": "Теперь ваши заметки синхронизируются.",
+        "vi": "Ghi chú của bạn giờ đã được đồng bộ.",
+        "th": "ตอนนี้โน้ตของคุณซิงค์แล้ว",
+        "id": "Catatan Anda kini tersinkron.",
+    ]
+
+    private static let longTable: [String: String] = [
+        "en": "Your notes now sync across devices. Changes you make on one Mac appear on the others within a few seconds.",
+        "ja": "メモがデバイス間で同期されるようになりました。ある Mac で加えた変更は、数秒以内にほかの Mac にも反映されます。",
+        "zh-Hans": "你的备忘录现在可以在设备之间同步。在一台 Mac 上所做的更改，几秒钟内就会出现在其他 Mac 上。",
+        "zh-Hant": "你的備忘錄現在可以在裝置之間同步。在一台 Mac 上所做的變更，幾秒內就會出現在其他 Mac 上。",
+        "ko": "이제 메모가 기기 간에 동기화됩니다. 한 Mac에서 변경한 내용이 몇 초 안에 다른 Mac에도 반영됩니다.",
+    ]
 }

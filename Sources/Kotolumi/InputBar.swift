@@ -72,7 +72,7 @@ struct InputBar: View {
                                     maxHeight: maxTextHeight, onSubmit: model.submitInput,
                                     onPasteboardImages: { model.addAttachments(from: $0) })
                     if model.input.isEmpty {
-                        Text(hasImages ? "補足があれば書く(なくても訳せます)" : "訳したい文を入力・貼り付け")
+                        Text(hasImages ? L("補足があれば書く(なくても訳せます)") : L("訳したい文を入力・貼り付け"))
                             .font(.system(size: Self.fontSize))
                             .foregroundStyle(Theme.faint)
                             .frame(height: Self.lineHeight, alignment: .leading)
@@ -107,14 +107,14 @@ struct InputBar: View {
     private func trailingButtons(compact: Bool) -> some View {
         HStack(spacing: 10) {
             // ⌘↩ の案内は欄に書かない(送るボタンにマウスを乗せたときの吹き出しで出す)。画像のボタンは送るボタンの隣
-            IconButton(symbol: "paperclip", help: "画像を添える(ファイルを選ぶ。貼り付け・ドロップでも添えられます)") {
+            IconButton(symbol: "paperclip", help: L("画像を添える(ファイルを選ぶ。貼り付け・ドロップでも添えられます)")) {
                 model.pickAttachments()
             }
-            IconButton(symbol: "text.viewfinder", help: "画像を切り抜いて翻訳(範囲を選んで撮る)") {
+            IconButton(symbol: "text.viewfinder", help: L("画像を切り抜いて翻訳(範囲を選んで撮る)")) {
                 model.requestImageCapture?()
             }
             let empty = model.input.isEmpty && model.attachments.isEmpty
-            SendButton(enabled: !empty, hint: "翻訳", shortcut: settings.sendKey.symbol, symbol: SendButton.translateSymbol, action: model.submitInput)
+            SendButton(enabled: !empty, hint: L("翻訳"), shortcut: settings.sendKey.symbol, symbol: SendButton.translateSymbol, action: model.submitInput)
         }
     }
 }
@@ -301,7 +301,7 @@ final class GrowingScrollView: NSScrollView {
         let ind = indicator.map { v -> String in
             let mode = (v as? NSTextInsertionIndicator).map { "\($0.displayMode.rawValue)" } ?? "?"
             return top(v.convert(v.bounds, to: nil)) + " hidden=\(v.isHidden) mode=\(mode) alpha=\(String(format: "%.2f", v.alphaValue)) layerOpacity=\(v.layer.map { String(format: "%.2f", $0.presentation()?.opacity ?? $0.opacity) } ?? "-")"
-        } ?? "なし"
+        } ?? L("なし")
         // NSTextView が入力の位置として返す矩形(画面座標)を窓の上からの座標に直す
         let fr = tv.firstRect(forCharacterRange: NSRange(location: sel.location, length: 0), actualRange: nil)
         let frWin = win.convertFromScreen(fr)
@@ -464,7 +464,7 @@ struct AttachmentThumb: View {
                 .buttonStyle(.plain)
                 .pointerStyle(.link)
                 .offset(x: 6, y: -6)
-                .tip("この画像を外す")
+                .tip(L("この画像を外す"))
                 .accessibilityLabel("この画像を外す")
             }
             .onHover { hover = $0 }

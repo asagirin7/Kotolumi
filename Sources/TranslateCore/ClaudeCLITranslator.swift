@@ -94,7 +94,7 @@ public final class ClaudeCLITranslator: Translator, @unchecked Sendable {
         var content: [[String: Any]] = []
         for path in request.imagePaths {
             guard let image = FileManager.default.contents(atPath: path) else {
-                throw TranslatorError.failed("画像を読めませんでした: \(path)")
+                throw TranslatorError.failed(L("画像を読めませんでした: \(path)"))
             }
             content.append(["type": "image", "source": ["type": "base64", "media_type": Prompts.mediaType(forImage: path), "data": image.base64EncodedString()]])
         }
@@ -166,7 +166,7 @@ public final class ClaudeCLITranslator: Translator, @unchecked Sendable {
                                 continuation.yield(.delta(text))
                             }
                         case .result(let isError, let text):
-                            if isError { errorText = errorText ?? text ?? "翻訳に失敗しました" } else { finalText = text }
+                            if isError { errorText = errorText ?? text ?? L("翻訳に失敗しました") } else { finalText = text }
                         case .other:
                             break
                         }
@@ -176,7 +176,7 @@ public final class ClaudeCLITranslator: Translator, @unchecked Sendable {
                     let output = (finalText ?? streamed).trimmingCharacters(in: .whitespacesAndNewlines)
                     if output.isEmpty {
                         let err = errBuffer.string.trimmingCharacters(in: .whitespacesAndNewlines)
-                        throw TranslatorError.failed(err.isEmpty ? "訳が返ってきませんでした(終了コード \(process.terminationStatus))" : err)
+                        throw TranslatorError.failed(err.isEmpty ? L("訳が返ってきませんでした(終了コード \(process.terminationStatus))") : err)
                     }
                     continuation.yield(.completed(output))
                     continuation.finish()

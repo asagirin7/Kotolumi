@@ -29,7 +29,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.link)
-                .tip("閉じる", shortcut: "esc")
+                .tip(L("閉じる"), shortcut: "esc")
             }
             .padding(.horizontal, 28)
             .padding(.top, 22)
@@ -73,9 +73,9 @@ struct SettingsView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("ショートカット")
+            SectionTitle(L("ショートカット"))
             SettingsCard {
-                SettingsRow(title: "クイック翻訳", detail: "どのアプリでも、選んだ文字をすぐに訳します。ショートカットか ⌘C 連打を選べます") {
+                SettingsRow(title: L("クイック翻訳"), detail: L("どのアプリでも、選んだ文字をすぐに訳します。ショートカットか ⌘C 連打を選べます")) {
                     // 右の部品は右寄せのまま縦に重ねる(上にプルダウン、下にキー)。右が細くなり、左の説明が狭く折れない
                     VStack(alignment: .trailing, spacing: 8) {
                         PillMenu(label: settings.quickTrigger.title, items: QuickTrigger.allCases.map { t in
@@ -91,47 +91,47 @@ struct SettingsView: View {
                     }
                 }
                 if !model.hotKeyRegistered {
-                    Warning("このショートカットはほかのアプリが使っていて登録できませんでした。別のキーにしてください。")
+                    Warning(L("このショートカットはほかのアプリが使っていて登録できませんでした。別のキーにしてください。"))
                 }
                 RowDivider()
-                SettingsRow(title: "アプリを開く", detail: "翻訳の窓を開く / 閉じる") {
+                SettingsRow(title: L("アプリを開く"), detail: L("翻訳の窓を開く / 閉じる")) {
                     ShortcutRecorder(combo: $settings.openHotKey, defaultCombo: nil, clearable: true)
                 }
                 if !model.openHotKeyRegistered {
-                    Warning("このショートカットはほかのアプリが使っていて登録できませんでした。")
+                    Warning(L("このショートカットはほかのアプリが使っていて登録できませんでした。"))
                 }
                 RowDivider()
-                SettingsRow(title: "画像を切り抜いて翻訳", detail: "どのアプリでも、押すとすぐ範囲選びになり、切り抜いた画像の文字を訳します") {
+                SettingsRow(title: L("画像を切り抜いて翻訳"), detail: L("どのアプリでも、押すとすぐ範囲選びになり、切り抜いた画像の文字を訳します")) {
                     ShortcutRecorder(combo: $settings.imageHotKey, defaultCombo: .imageDefault, clearable: true)
                 }
                 if !model.imageHotKeyRegistered {
-                    Warning("このショートカットはほかのアプリが使っていて登録できませんでした。")
+                    Warning(L("このショートカットはほかのアプリが使っていて登録できませんでした。"))
                 }
                 RowDivider()
-                SettingsRow(title: "送るキー", detail: settings.sendKey == .commandReturn
-                            ? "「別のテキストを翻訳」と「追加で質問する」で、⌘↩ で送ります\n↩ と ⇧↩ は改行"
-                            : "「別のテキストを翻訳」と「追加で質問する」で、↩ で送ります\n⌘↩ と ⇧↩ は改行") {
+                SettingsRow(title: L("送るキー"), detail: settings.sendKey == .commandReturn
+                            ? L("「別のテキストを翻訳」と「追加で質問する」で、⌘↩ で送ります\n↩ と ⇧↩ は改行")
+                            : L("「別のテキストを翻訳」と「追加で質問する」で、↩ で送ります\n⌘↩ と ⇧↩ は改行")) {
                     PillMenu(label: sendKeyTitle(settings.sendKey), items: SendKeyStyle.allCases.map { k in
                         .item(sendKeyTitle(k), id: k.rawValue, checked: k == settings.sendKey) { settings.sendKey = k }
                     }, previewKey: "sendKey")
                 }
             }
 
-            SectionTitle("翻訳")
+            SectionTitle(L("翻訳"))
             SettingsCard {
-                SettingsRow(title: "訳す先の言語", detail: "選んだ文字をこの言語に訳します") {
+                SettingsRow(title: L("訳す先の言語"), detail: L("選んだ文字をこの言語に訳します")) {
                     PillMenu(label: settings.target.name, items: Language.all.map { lang in
                         .item(lang.name, id: lang.code, checked: lang.code == settings.targetCode) { settings.targetCode = lang.code }
                     }, previewKey: "settingsTarget")
                 }
                 RowDivider()
-                SettingsRow(title: "原文が同じ言語のとき", detail: "原文が訳す先と同じ言語なら、代わりにこの言語へ訳します") {
+                SettingsRow(title: L("原文が同じ言語のとき"), detail: L("原文が訳す先と同じ言語なら、代わりにこの言語へ訳します")) {
                     PillMenu(label: settings.fallback.name, items: Language.all.map { lang in
                         .item(lang.name, id: lang.code, checked: lang.code == settings.fallbackCode) { settings.fallbackCode = lang.code }
                     })
                 }
                 RowDivider()
-                SettingsRow(title: "モデル", detail: modelNote) {
+                SettingsRow(title: L("モデル"), detail: modelNote) {
                     PillMenu(label: settings.model.name, symbol: settings.model.symbol, items: model.pickerModels.map { choice in
                         .item(choice.name, id: choice.id, symbol: choice.symbol, checked: choice.id == settings.modelID) {
                             settings.modelID = choice.id
@@ -142,10 +142,10 @@ struct SettingsView: View {
                 // 画像を読めないモデル(登録したローカルなど)があるときだけ出す
                 if model.allModels.contains(where: { !$0.supportsImages }) {
                     RowDivider()
-                    SettingsRow(title: "画像を訳すモデル", detail: "選んだモデルが画像を読めないとき、画像はこのモデルで訳します") {
-                        PillMenu(label: settings.imageModelID.isEmpty ? "自動(\(model.imageFallback.name))" : model.imageFallback.name,
+                    SettingsRow(title: L("画像を訳すモデル"), detail: L("選んだモデルが画像を読めないとき、画像はこのモデルで訳します")) {
+                        PillMenu(label: settings.imageModelID.isEmpty ? L("自動(\(model.imageFallback.name))") : model.imageFallback.name,
                                  symbol: model.imageFallback.symbol,
-                                 items: [PopupItem.item("自動(使えるもののうち左下の並びで上のもの)", id: "auto", checked: settings.imageModelID.isEmpty) {
+                                 items: [PopupItem.item(L("自動(使えるもののうち左下の並びで上のもの)"), id: "auto", checked: settings.imageModelID.isEmpty) {
                                      settings.imageModelID = ""
                                  }, .divider("auto")] + model.pickerModels.filter { $0.supportsImages && model.isAvailable($0) }.map { choice in
                                      .item(choice.name, id: choice.id, symbol: choice.symbol, checked: choice.id == settings.imageModelID) {
@@ -156,29 +156,29 @@ struct SettingsView: View {
                 }
             }
 
-            SectionTitle("モデル")
+            SectionTitle(L("モデル"))
                 .id(Self.modelsAnchor)
             ModelListCard()
 
-            SectionTitle("一般")
+            SectionTitle(L("一般"))
             SettingsCard {
                 LoginItemRow()
                 RowDivider()
-                SettingsRow(title: "外観", detail: "自動なら mac の設定に合わせます") {
+                SettingsRow(title: L("外観"), detail: L("自動なら mac の設定に合わせます")) {
                     PillMenu(label: settings.appearance.title, items: AppearanceMode.allCases.map { m in
                         .item(m.title, id: m.rawValue, checked: m == settings.appearance) { settings.appearance = m }
                     }, previewKey: "appearance")
                 }
                 RowDivider()
-                SettingsRow(title: "文字を読む許可", detail: "選んだ文字を読んだり、⌘C 連打を受けたりするのに使います") {
+                SettingsRow(title: L("文字を読む許可"), detail: L("選んだ文字を読んだり、⌘C 連打を受けたりするのに使います")) {
                     HStack(spacing: 10) {
                         HStack(spacing: 6) {
                             Circle().fill(model.accessibilityTrusted ? Color.green : Color.orange).frame(width: 8, height: 8)
-                            Text(model.accessibilityTrusted ? "許可済み" : "まだです")
+                            Text(model.accessibilityTrusted ? L("許可済み") : L("まだです"))
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(Theme.subtext)
                         }
-                        PillButton(title: model.accessibilityTrusted ? "確かめる" : "許可の手順を開く") {
+                        PillButton(title: model.accessibilityTrusted ? L("確かめる") : L("許可の手順を開く")) {
                             model.accessibilityTrusted = SelectionReader.isTrusted
                             if !model.accessibilityTrusted {
                                 model.closeSettings()
@@ -188,21 +188,21 @@ struct SettingsView: View {
                     }
                 }
                 RowDivider()
-                SettingsRow(title: "セットアップをやり直す", detail: "初めて開いたときの案内(許可・AI・言語・ショートカット・試す)をもう一度出します") {
-                    PillButton(title: "やり直す") {
+                SettingsRow(title: L("セットアップをやり直す"), detail: L("初めて開いたときの案内(許可・AI・言語・ショートカット・試す)をもう一度出します")) {
+                    PillButton(title: String(localized: "setup.restart", defaultValue: "やり直す")) {
                         model.closeSettings()
                         model.requestSetup?(false)
                     }
                 }
                 RowDivider()
-                SettingsRow(title: "メニューバーに表示", detail: "オフなら窓はショートカットで出します\nアプリを開き直しても窓が出ます") {
+                SettingsRow(title: L("メニューバーに表示"), detail: L("オフなら窓はショートカットで出します\nアプリを開き直しても窓が出ます")) {
                     Toggle("", isOn: $settings.showInMenuBar)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .tint(Theme.accent)
                 }
                 RowDivider()
-                SettingsRow(title: "Dock に表示", detail: "オンなら、ふつうのアプリのように Dock にアイコンを出します\nアイコンを押すと窓が出ます") {
+                SettingsRow(title: L("Dock に表示"), detail: L("オンなら、ふつうのアプリのように Dock にアイコンを出します\nアイコンを押すと窓が出ます")) {
                     Toggle("", isOn: $settings.showInDock)
                         .toggleStyle(.switch)
                         .labelsHidden()
@@ -213,22 +213,22 @@ struct SettingsView: View {
                 RowDivider()
                 UpdateRow()
                 RowDivider()
-                SettingsRow(title: "Kotolumi を終了", detail: "ショートカットも効かなくなります(⌘Q でも終了できます)") {
-                    PillButton(title: "終了") { NSApp.terminate(nil) }
+                SettingsRow(title: L("Kotolumi を終了"), detail: L("ショートカットも効かなくなります(⌘Q でも終了できます)")) {
+                    PillButton(title: L("終了")) { NSApp.terminate(nil) }
                 }
             }
 
-            SectionTitle("詳しい設定")
+            SectionTitle(L("詳しい設定"))
             SettingsCard {
-                SettingsRow(title: "claude の場所", detail: "空なら ~/.local/bin/claude などを探します", fixed: false) {
-                    PillTextField(text: $settings.claudePath, placeholder: "自動で探す")
+                SettingsRow(title: L("claude の場所"), detail: L("空なら ~/.local/bin/claude などを探します"), fixed: false) {
+                    PillTextField(text: $settings.claudePath, placeholder: L("自動で探す"))
                 }
                 RowDivider()
-                SettingsRow(title: "codex の場所", detail: "空なら /opt/homebrew/bin/codex などを探します", fixed: false) {
-                    PillTextField(text: $settings.codexPath, placeholder: "自動で探す")
+                SettingsRow(title: L("codex の場所"), detail: L("空なら /opt/homebrew/bin/codex などを探します"), fixed: false) {
+                    PillTextField(text: $settings.codexPath, placeholder: L("自動で探す"))
                 }
                 RowDivider()
-                SettingsRow(title: "mlx_lm.server の場所", detail: "ローカルのモデルを動かすサーバー", fixed: false) {
+                SettingsRow(title: L("mlx_lm.server の場所"), detail: L("ローカルのモデルを動かすサーバー"), fixed: false) {
                     PillTextField(text: $settings.mlxServerPath, placeholder: MLXServer.defaultExecutable)
                 }
             }
@@ -238,18 +238,18 @@ struct SettingsView: View {
     }
 
     private func sendKeyTitle(_ k: SendKeyStyle) -> String {
-        k == .commandReturn ? "⌘↩ で送る" : "↩ で送る"
+        k == .commandReturn ? L("⌘↩ で送る") : L("↩ で送る")
     }
 
     private var modelNote: String {
         if let local = settings.model.local {
-            if local.kind == .server { return "登録したサーバー(\(local.url))で訳します" }
-            return "この Mac の中で動かします(外に送りません)。最初の 1 回は読み込みで数秒かかり、そのあとは常駐します"
+            if local.kind == .server { return L("登録したサーバー(\(local.url))で訳します") }
+            return L("この Mac の中で動かします(外に送りません)。最初の 1 回は読み込みで数秒かかり、そのあとは常駐します")
         }
         if settings.model.provider == .codex {
-            return "ChatGPT のサブスクの codex で呼びます。訳は少しずつ出ます(最初の文字まで 2〜3 秒ほど)"
+            return L("ChatGPT のサブスクの codex で呼びます。訳は少しずつ出ます(最初の文字まで 2〜3 秒ほど)")
         }
-        return "claude -p で呼びます。Haiku がいちばん速く、Sonnet・Opus は訳がていねいな分だけ遅くなります"
+        return L("claude -p で呼びます。Haiku がいちばん速く、Sonnet・Opus は訳がていねいな分だけ遅くなります")
     }
 }
 
@@ -302,11 +302,11 @@ struct ModelListCard: View {
                                     .frame(width: 12)
                                 Image(systemName: g.models.first?.symbol ?? "cpu").font(.system(size: 12, weight: .bold))
                                 Text(g.title).font(.system(size: 14, weight: .bold))
-                                Text(g.models.isEmpty ? "未登録" : "\(shownCount) / \(g.models.count) 個を表示中")
+                                Text(g.models.isEmpty ? L("未登録") : L("\(shownCount) / \(g.models.count) 個を表示中"))
                                     .font(.system(size: 12))
                                     .foregroundStyle(Theme.subtext)
                                 if freshCount > 0 {
-                                    NewBadge(text: freshCount == 1 ? "新しい" : "新しい \(freshCount)")
+                                    NewBadge(text: freshCount == 1 ? L("新しい") : L("新しい \(freshCount)"))
                                 }
                                 Spacer()
                                 FadeText(sourceNote(g.provider), font: .system(size: 11.5))
@@ -345,7 +345,7 @@ struct ModelListCard: View {
                                                 Text("文字だけ").font(.system(size: 11)).foregroundStyle(Theme.faint)
                                             }
                                             if fresh.contains(m.id) {
-                                                NewBadge(text: "新しい")
+                                                NewBadge(text: L("新しい"))
                                             }
                                         }
                                     }
@@ -361,7 +361,7 @@ struct ModelListCard: View {
                                         }
                                         .buttonStyle(.plain)
                                         .pointerStyle(.link)
-                                        .tip("この登録を消す")
+                                        .tip(L("この登録を消す"))
                                     }
                                   }
                                 }
@@ -407,7 +407,7 @@ struct ModelListCard: View {
         return [
             Group(provider: .claude, title: "Claude", models: all.filter { $0.provider == .claude }),
             Group(provider: .codex, title: "Codex", models: all.filter { $0.provider == .codex }),
-            Group(provider: .local, title: "ローカル", models: all.filter { $0.provider == .local }),
+            Group(provider: .local, title: L("ローカル"), models: all.filter { $0.provider == .local }),
         ].filter { !$0.models.isEmpty || $0.provider == .local }
     }
 
@@ -422,12 +422,12 @@ struct ModelListCard: View {
     private func sourceError(_ p: ModelChoice.Provider) -> String? { source(p)?.error }
 
     private func sourceNote(_ p: ModelChoice.Provider) -> String {
-        guard let src = source(p) else { return "自分で登録したもの" }
-        if src.error != nil { return src.fetchedAt == nil ? "CLI から取れませんでした(手で書いた一覧)" : "取り直せませんでした(前回の一覧)" }
-        guard let at = src.fetchedAt else { return "まだ取っていません" }
+        guard let src = source(p) else { return L("自分で登録したもの") }
+        if src.error != nil { return src.fetchedAt == nil ? L("CLI から取れませんでした(手で書いた一覧)") : L("取り直せませんでした(前回の一覧)") }
+        guard let at = src.fetchedAt else { return L("まだ取っていません") }
         let f = DateFormatter()
         f.dateFormat = "M/d H:mm"
-        return "\(p == .claude ? "claude" : "codex") CLI から \(f.string(from: at))"
+        return L("\(p == .claude ? "claude" : "codex") CLI から \(f.string(from: at))")
     }
 }
 
@@ -439,7 +439,7 @@ private struct LoginItemRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SettingsRow(title: "ログイン時に起動", detail: "Mac にログインしたら裏で起動して、ショートカットを待ちます(窓は出しません)") {
+            SettingsRow(title: L("ログイン時に起動"), detail: L("Mac にログインしたら裏で起動して、ショートカットを待ちます(窓は出しません)")) {
                 Toggle("", isOn: Binding(get: { status == .enabled || status == .requiresApproval }, set: { on in
                     error = LoginItem.set(on)
                     status = LoginItem.status
@@ -454,7 +454,7 @@ private struct LoginItemRow: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.subtext)
                     Spacer()
-                    PillButton(title: "システム設定を開く") { LoginItem.openSystemSettings() }
+                    PillButton(title: L("システム設定を開く")) { LoginItem.openSystemSettings() }
                 }
                 .padding(.bottom, 14)
             }
@@ -484,7 +484,7 @@ private struct LocalModelForm: View {
                 tried = false
                 withAnimation(.easeOut(duration: 0.2)) { draft = LocalModel(name: "", kind: .mlx, model: "") }
             } label: {
-                PillLabel(text: "ローカルモデルを追加", symbol: "plus")
+                PillLabel(text: L("ローカルモデルを追加"), symbol: "plus")
             }
             .buttonStyle(.plain)
             .pointerStyle(.link)
@@ -508,17 +508,17 @@ private struct LocalModelForm: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            field("表示名") { PillTextField(text: bind(\.name, ""), placeholder: "選択肢に出る名前") }
+            field(L("表示名")) { PillTextField(text: bind(\.name, ""), placeholder: L("選択肢に出る名前")) }
             if d.kind == .mlx {
-                field("モデル", note: "mlx_lm.server に渡すリポジトリ名かフォルダのパス。初めてのものは最初の訳でダウンロードします") {
+                field(L("モデル"), note: L("mlx_lm.server に渡すリポジトリ名かフォルダのパス。初めてのものは最初の訳でダウンロードします")) {
                     PillTextField(text: bind(\.model, ""), placeholder: "org/model-name")
                 }
             } else {
-                field("URL", note: "OpenAI 互換の API(/v1/chat/completions)を持つサーバー") {
+                field("URL", note: L("OpenAI 互換の API(/v1/chat/completions)を持つサーバー")) {
                     PillTextField(text: bind(\.url, ""), placeholder: "http://127.0.0.1:1234/v1")
                 }
-                field("モデル名", note: "空なら、サーバーの一覧の最初のモデルを使います") {
-                    PillTextField(text: bind(\.model, ""), placeholder: "空なら自動")
+                field(L("モデル名"), note: L("空なら、サーバーの一覧の最初のモデルを使います")) {
+                    PillTextField(text: bind(\.model, ""), placeholder: L("空なら自動"))
                 }
             }
             Toggle(isOn: bind(\.images, false)) {
@@ -535,7 +535,7 @@ private struct LocalModelForm: View {
             }
             HStack(spacing: 10) {
                 Spacer()
-                PillButton(title: "やめる") { withAnimation(.easeOut(duration: 0.2)) { draft = nil } }
+                PillButton(title: L("やめる")) { withAnimation(.easeOut(duration: 0.2)) { draft = nil } }
                 Button(action: add) {
                     Text("追加")
                         .font(.system(size: 14, weight: .semibold))
@@ -607,23 +607,23 @@ private struct HistoryRetentionRow: View {
 
     var body: some View {
         let unpinned = model.entries.filter { !$0.pinned }.count
-        SettingsRow(title: "履歴を残す期間", detail: detail(unpinned: unpinned)) {
+        SettingsRow(title: L("履歴を残す期間"), detail: detail(unpinned: unpinned)) {
             HStack(spacing: 8) {
                 PillMenu(label: settings.historyRetention.title, items: HistoryRetention.allCases.map { r in
                     let n = HistoryStore.removalCount(model.entries, retention: r)
-                    let title = r == .session ? "残さない(窓を閉じたら消す)" : r.title
-                    return .item(n > 0 ? "\(title) — いまの \(n) 件が消えます" : title, id: r.rawValue, checked: r == settings.historyRetention) {
+                    let title = r == .session ? L("残さない(窓を閉じたら消す)") : r.title
+                    return .item(n > 0 ? L("\(title) — いまの \(n) 件が消えます") : title, id: r.rawValue, checked: r == settings.historyRetention) {
                         settings.historyRetention = r
                         let removed = model.applyRetention()
-                        show(removed > 0 ? "古い履歴を \(removed) 件消しました" : nil)
+                        show(removed > 0 ? L("古い履歴を \(removed) 件消しました") : nil)
                     }
                 }, previewKey: "retention")
-                PillButton(title: confirmClear ? "もう一度押すと消えます" : "履歴をすべて消す", destructive: true) {
+                PillButton(title: confirmClear ? L("もう一度押すと消えます") : L("履歴をすべて消す"), destructive: true) {
                     if confirmClear {
                         let n = unpinned
                         model.clearHistory()
                         confirmClear = false
-                        show("\(n) 件消しました")
+                        show(L("\(n) 件消しました"))
                     } else {
                         withAnimation(.easeOut(duration: 0.15)) { confirmClear = true }
                         Task { @MainActor in
@@ -640,11 +640,11 @@ private struct HistoryRetentionRow: View {
     private func detail(unpinned: Int) -> String {
         if let removedNote { return removedNote }
         let pinned = model.entries.count - unpinned
-        let count = "いま \(unpinned) 件" + (pinned > 0 ? "・ピン留め \(pinned) 件" : "")
+        let count = L("いま \(unpinned) 件") + (pinned > 0 ? L("・ピン留め \(pinned) 件") : "")
         let rule = settings.historyRetention == .session
-            ? "窓を閉じたら消します。ファイルには書きません"
-            : "短くすると、それより古い履歴はその場で消えます"
-        return "\(count)。ピン留めはどの期間でも消えません。\(rule)"
+            ? L("窓を閉じたら消します。ファイルには書きません")
+            : L("短くすると、それより古い履歴はその場で消えます")
+        return L("\(count)。ピン留めはどの期間でも消えません。\(rule)")
     }
 
     private func show(_ note: String?) {
@@ -815,7 +815,7 @@ struct ShortcutRecorder: View {
                     if !recording, let combo {
                         KeyCaps(combo: combo)
                     } else {
-                        PillLabel(text: recording ? "キーを押す" : "未設定", dim: !recording)
+                        PillLabel(text: recording ? L("キーを押す") : L("未設定"), dim: !recording)
                     }
                 }
                     .overlay {
@@ -826,7 +826,7 @@ struct ShortcutRecorder: View {
             }
             .buttonStyle(.plain)
                 .pointerStyle(.link)
-            .tip(clearable ? "押してからキーを押す。⌫ で外す" : "押してからキーを押す")
+            .tip(clearable ? L("押してからキーを押す。⌫ で外す") : L("押してからキーを押す"))
             if clearable, combo != nil, !recording {
                 Button {
                     combo = nil
@@ -836,7 +836,7 @@ struct ShortcutRecorder: View {
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.link)
-                .tip("外す")
+                .tip(L("外す"))
             } else if let d = defaultCombo, combo != d, !recording {
                 Button {
                     combo = d
@@ -846,7 +846,7 @@ struct ShortcutRecorder: View {
                 }
                 .buttonStyle(.plain)
                 .pointerStyle(.link)
-                .tip("元に戻す")
+                .tip(L("元に戻す"))
             }
         }
         .onDisappear { stop() }
@@ -957,12 +957,12 @@ struct UpdateRow: View {
     @ObservedObject private var updater = AppUpdater.shared
 
     var body: some View {
-        SettingsRow(title: "アップデート", detail: "いまの版 \(AppUpdater.versionText)") {
+        SettingsRow(title: L("アップデート"), detail: L("いまの版 \(AppUpdater.versionText)")) {
             HStack(spacing: 10) {
                 Toggle("自動で確認", isOn: $updater.automaticallyChecks)
                     .toggleStyle(.checkbox)
                     .disabled(!updater.isRunning)
-                PillButton(title: "今すぐ確認") { updater.checkForUpdates() }
+                PillButton(title: L("今すぐ確認")) { updater.checkForUpdates() }
                     .disabled(!updater.canCheckForUpdates)
             }
         }

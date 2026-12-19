@@ -243,7 +243,7 @@ final class AppModel: ObservableObject {
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
             // 欄には移らない(入力欄は本人が押したときだけ。⌘V はフォーカスが無くても上の欄に貼れる)
-            notice = "選ばれた文字を読めませんでした。上の欄に貼り付けても訳せます。"
+            notice = L("選ばれた文字を読めませんでした。上の欄に貼り付けても訳せます。")
             return
         }
         translate(text)
@@ -270,7 +270,7 @@ final class AppModel: ObservableObject {
         for (i, url) in urls.enumerated() {
             let name = urls.count == 1 ? "\(id.uuidString).jpg" : "\(id.uuidString)-\(i + 1).jpg"
             guard Self.writeDownscaled(from: url, to: imagesDirectory.appendingPathComponent(name), maxPixel: 1600) else {
-                notice = "画像を読めませんでした"
+                notice = L("画像を読めませんでした")
                 for n in names { try? FileManager.default.removeItem(at: imagesDirectory.appendingPathComponent(n)) }
                 return nil
             }
@@ -342,12 +342,12 @@ final class AppModel: ObservableObject {
         var added = 0
         for url in urls {
             guard attachments.count < Self.maxAttachments else {
-                notice = "画像は \(Self.maxAttachments) 枚まで添えられます"
+                notice = L("画像は \(Self.maxAttachments) 枚まで添えられます")
                 break
             }
             let dest = attachDir.appendingPathComponent("\(UUID().uuidString).jpg")
             guard Self.writeDownscaled(from: url, to: dest, maxPixel: 1600), let thumb = NSImage(contentsOf: dest) else {
-                notice = "画像を読めませんでした: \(url.lastPathComponent)"
+                notice = L("画像を読めませんでした: \(url.lastPathComponent)")
                 continue
             }
             attachments.append(Attachment(url: dest, thumbnail: thumb))
@@ -406,7 +406,7 @@ final class AppModel: ObservableObject {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.prompt = "添える"
+        panel.prompt = L("添える")
         let done: (NSApplication.ModalResponse) -> Void = { [weak self] resp in
             guard resp == .OK, let self else { return }
             self.addAttachments(panel.urls)
@@ -555,7 +555,7 @@ final class AppModel: ObservableObject {
         let choice = settings.localModels.first { $0.choiceID == modelID }?.choice ?? ModelChoice.find(modelID)
         if choice.isLocal {
             guard let local = choice.local else {
-                throw TranslatorError.failed("このローカルモデルは登録されていません。設定の「モデル」で登録し直してください")
+                throw TranslatorError.failed(L("このローカルモデルは登録されていません。設定の「モデル」で登録し直してください"))
             }
             return try LocalTranslator.make(for: local, mlxServer: mlxServerInstance())
         }
@@ -847,7 +847,7 @@ final class AppModel: ObservableObject {
                 src = .init(fetchedAt: Date(), error: nil)
                 return list
             case .success:
-                src.error = "一覧が空でした"
+                src.error = L("一覧が空でした")
             case .failure(let e):
                 src.error = (e as? LocalizedError)?.errorDescription ?? "\(e)"
             }

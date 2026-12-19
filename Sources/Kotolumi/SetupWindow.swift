@@ -1,3 +1,4 @@
+import TranslateCore
 import AppKit
 import SwiftUI
 
@@ -22,7 +23,7 @@ final class SetupWindowController: NSObject, NSWindowDelegate {
                          backing: .buffered, defer: false)
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
-        w.title = regrantOnly ? "Kotolumi の許可" : "Kotolumi のセットアップ"
+        w.title = regrantOnly ? L("Kotolumi の許可") : L("Kotolumi のセットアップ")
         w.isMovableByWindowBackground = true
         w.isReleasedWhenClosed = false
         w.backgroundColor = Theme.nsWindow

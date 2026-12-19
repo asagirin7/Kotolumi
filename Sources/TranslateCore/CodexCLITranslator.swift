@@ -19,9 +19,9 @@ public enum CodexStreamLine: Equatable, Sendable {
             return .message(text)
         case "turn.failed":
             let err = (obj["error"] as? [String: Any])?["message"] as? String
-            return .failed(err ?? "Codex が失敗しました")
+            return .failed(err ?? L("Codex が失敗しました"))
         case "error":
-            return .failed((obj["message"] as? String) ?? "Codex が失敗しました")
+            return .failed((obj["message"] as? String) ?? L("Codex が失敗しました"))
         default:
             return .other
         }
@@ -204,7 +204,7 @@ public final class CodexCLITranslator: Translator, @unchecked Sendable {
                     let output = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     if output.isEmpty {
                         let err = errBuffer.string.split(separator: "\n").filter { !$0.contains("Reading additional input") && !$0.contains("oauth") }.suffix(4).joined(separator: "\n")
-                        throw TranslatorError.failed(err.isEmpty ? "訳が返ってきませんでした(終了コード \(process.terminationStatus))" : err)
+                        throw TranslatorError.failed(err.isEmpty ? L("訳が返ってきませんでした(終了コード \(process.terminationStatus))") : err)
                     }
                     continuation.yield(.completed(output))
                     continuation.finish()
