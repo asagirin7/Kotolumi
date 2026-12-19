@@ -160,6 +160,16 @@ final class AppSettings: ObservableObject {
         set { sendKeyRaw = newValue.rawValue }
     }
 
+    /// 初回のセットアップを終えた(または要らなかった)。以後は許可が外れても許可の手順だけを出す
+    @Published var setupDone: Bool { didSet { defaults.set(setupDone, forKey: "setupDone") } }
+    /// セットアップの途中の手順(開き直したらここから続ける。終えたら nil)
+    var setupStep: Int? {
+        get { defaults.object(forKey: "setupStep") as? Int }
+        set { if let newValue { defaults.set(newValue, forKey: "setupStep") } else { defaults.removeObject(forKey: "setupStep") } }
+    }
+    /// Dock にアイコンを出す(既定はオフ。セットアップの間はいつも出す)
+    @Published var showInDock: Bool { didSet { defaults.set(showInDock, forKey: "showInDock") } }
+
     /// 履歴を残す期間(既定は 7 日)
     @Published var historyRetentionRaw: String { didSet { defaults.set(historyRetentionRaw, forKey: "historyRetention") } }
     var historyRetention: HistoryRetention {
@@ -200,6 +210,8 @@ final class AppSettings: ObservableObject {
         appearanceRaw = defaults.string(forKey: "appearance") ?? AppearanceMode.auto.rawValue
         sendKeyRaw = defaults.string(forKey: "sendKey") ?? SendKeyStyle.commandReturn.rawValue
         historyRetentionRaw = defaults.string(forKey: "historyRetention") ?? HistoryRetention.default.rawValue
+        setupDone = defaults.bool(forKey: "setupDone")
+        showInDock = defaults.bool(forKey: "showInDock")
     }
 
     var appearance: AppearanceMode {

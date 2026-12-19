@@ -55,7 +55,8 @@ struct QuestionBubble: View {
                 // 操作は見えないときも場所を取る(出し入れで下の答えが動かないよう)
                 HStack(spacing: 2) {
                     CopyButton(help: "質問をコピー", text: { followUp.question })
-                    HintIconButton(symbol: "pencil", hint: "編集する") {
+                    // 細い pencil は隣のコピーの印より軽く見えたので、同じ四角の形の印にそろえる
+                    HintIconButton(symbol: "square.and.pencil", hint: "編集する", size: 15) {
                         draft = followUp.question
                         model.editingFollowUpID = followUp.id
                         focusTick += 1
@@ -64,7 +65,7 @@ struct QuestionBubble: View {
                         [.item("ここから下を削除", destructive: true) { model.deleteFollowUps(entryID: entry.id, from: followUp.id) }]
                     }, tip: "その他", label: {
                         HintIconLabel(symbol: "ellipsis", hint: nil)
-                    })
+                    }, previewKey: followUp.id == DropdownPreview.followUpTarget ? "followUpMore" : nil)
                     .fixedSize()
                 }
                 .opacity(hover || model.previewHoverID == followUp.id ? 1 : 0)
@@ -261,11 +262,12 @@ struct FollowUpBar: View {
 struct HintIconButton: View {
     let symbol: String
     let hint: String
+    var size: CGFloat = 14
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HintIconLabel(symbol: symbol, hint: hint)
+            HintIconLabel(symbol: symbol, hint: hint, size: size)
         }
         .buttonStyle(.plain)
         .pointerStyle(.link)
@@ -277,11 +279,12 @@ struct HintIconLabel: View {
     let symbol: String
     /// 乗せたときの説明(nil なら出さない。外側で付けるとき)
     let hint: String?
+    var size: CGFloat = 14
     @State private var hover = false
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 14, weight: .medium))
+            .font(.system(size: size, weight: .medium))
             .foregroundStyle(hover ? Theme.text : Theme.subtext)
             .frame(width: 30, height: 30)
             .contentShape(Rectangle())

@@ -241,7 +241,8 @@ struct Dropdown<Label: View>: View {
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(FloatLayer.space)) }) { f in
             frame = f
             if let previewKey, previewKey == DropdownPreview.openKey, layer?.popup == nil, f.width > 0 {
-                layer?.togglePopup(owner: id, anchor: f, items: items())
+                layer?.togglePopup(owner: id, anchor: f, items: items() + DropdownPreview.extraItems)
+                if let i = DropdownPreview.highlight { layer?.highlight(i) }
             }
         }
     }
@@ -249,6 +250,12 @@ struct Dropdown<Label: View>: View {
 
 enum DropdownPreview {
     nonisolated(unsafe) static var openKey: String?
+    /// 見本用: 開いた一覧で乗せている形にする行
+    nonisolated(unsafe) static var highlight: Int?
+    /// 見本用: 「その他」を開く質問
+    nonisolated(unsafe) static var followUpTarget: UUID?
+    /// 見本用: 長い項目で切れないかを見るために足す行
+    nonisolated(unsafe) static var extraItems: [PopupItem] = []
 }
 
 enum TipPreview {
@@ -380,11 +387,22 @@ private struct PopupList: View {
         }
     }
 
+    // 行の作り(row と同じ数で足す。前は 2pt 足りず、乗せた行の文字が左へ流れて頭が切れた)
+    static let listPadding: CGFloat = 6, rowLeading: CGFloat = 10, rowTrailing: CGFloat = 8
+    static let gap: CGFloat = 8, markWidth: CGFloat = 14
+    /// 文字の測り方の差(Font(NSFont) と NSString の測りのずれ)を吸う余り
+    static let slack: CGFloat = 6
+
+    /// 一番長い項目が切れずに入る幅。窓に入らなければ窓の幅まで(そのときだけフェードで流す)
     private var width: CGFloat {
         let hasSymbol = popup.items.contains { $0.symbol != nil }
-        let text = popup.items.map { ceil(($0.title as NSString).size(withAttributes: [.font: Self.font]).width) }.max() ?? 0
-        let w = text + 12 + 22 + (hasSymbol ? 22 : 0) + 24
-        return min(max(w, popup.anchor.width, 150), max(150, container.width - 16))
+        let text = popup.items.map { item -> CGFloat in
+            let font = item.kind == .header ? NSFont.systemFont(ofSize: 11.5, weight: .semibold) : Self.font
+            return ceil((item.title as NSString).size(withAttributes: [.font: font]).width)
+        }.max() ?? 0
+        let w = Self.listPadding * 2 + Self.rowLeading + (hasSymbol ? Self.markWidth + Self.gap : 0)
+            + text + Self.gap + Self.markWidth + Self.rowTrailing + Self.slack
+        return min(max(ceil(w), popup.anchor.width, 150), max(150, container.width - 16))
     }
 
     var body: some View {
@@ -393,7 +411,9 @@ private struct PopupList: View {
         let above = popup.anchor.minY - gap - margin
         let putBelow = contentHeight <= below || below >= above
         let height = min(contentHeight, max(80, putBelow ? below : above))
-        let y = putBelow ? popup.anchor.maxY + gap : popup.anchor.minY - gap - height
+        // ボタンが窓の端の外にかかっていても、一覧は窓の中に収める
+        let y0 = putBelow ? popup.anchor.maxY + gap : popup.anchor.minY - gap - height
+        let y = max(margin, min(container.height - height - margin, y0))
         let x = max(margin, min(container.width - width - margin, popup.anchor.minX))
 
         ScrollViewReader { proxy in
@@ -403,7 +423,7 @@ private struct PopupList: View {
                         row(item, index: index).id(item.id)
                     }
                 }
-                .padding(6)
+                .padding(Self.listPadding)
             }
             .scrollDisabled(contentHeight <= height)
             .scrollIndicators(contentHeight > height ? .automatic : .never)
@@ -439,21 +459,24 @@ private struct PopupList: View {
         case .item:
             let lit = (layer.popup?.highlighted ?? popup.highlighted) == index && item.enabled
             // 選んでいる印は右端に(本人の好み)。名前の頭がそろうよう、左は記号から始める
-            HStack(spacing: 8) {
+            HStack(spacing: Self.gap) {
                 if let symbol = item.symbol {
-                    Image(systemName: symbol).font(.system(size: 11.5, weight: .semibold)).frame(width: 14)
+                    Image(systemName: symbol).font(.system(size: 11.5, weight: .semibold)).frame(width: Self.markWidth)
                 }
+                // 幅が足りるときは文字を縮めない(縮むと乗せたときに左へ流れて頭が切れる)
+                // (Spacer を挟むと間隔が 1 つ増えて幅の計算とずれるので、文字の枠を広げて右の印を押し出す)
                 FadeText(item.title, font: Font(Self.font), active: lit)
-                Spacer(minLength: 0)
+                    .layoutPriority(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "checkmark")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Theme.accent)
-                    .frame(width: 14)
+                    .frame(width: Self.markWidth)
                     .opacity(item.checked ? 1 : 0)
             }
             .foregroundStyle(!item.enabled ? Theme.faint : item.destructive ? Theme.danger : Theme.text)
-            .padding(.leading, 10)
-            .padding(.trailing, 8)
+            .padding(.leading, Self.rowLeading)
+            .padding(.trailing, Self.rowTrailing)
             .frame(height: Self.rowHeight)
             .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.rowFill(selected: item.checked && item.enabled, hover: lit)))
             .contentShape(Rectangle())

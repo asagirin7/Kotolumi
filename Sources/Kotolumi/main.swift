@@ -17,6 +17,23 @@ if let i = arguments.firstIndex(of: "--render-preview"), i + 1 < arguments.count
     }
     exit(0)
 }
+if let i = arguments.firstIndex(of: "--setup-preview"), i + 1 < arguments.count {
+    // --setup-preview <出力先>  初回のセットアップの各画面を PNG に書き出して終える(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        PreviewRenderer.renderSetup(to: URL(fileURLWithPath: arguments[i + 1]))
+    }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--setup-try-test"), i + 1 < arguments.count {
+    // --setup-try-test <出力先>  試す画面で本物の翻訳を 1 回流す(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated {
+        PreviewRenderer.setupTryTest(to: URL(fileURLWithPath: arguments[i + 1]),
+                                     image: i + 2 < arguments.count ? URL(fileURLWithPath: arguments[i + 2]) : nil)
+    }
+    exit(0)
+}
 if let i = arguments.firstIndex(of: "--readme-art"), i + 2 < arguments.count {
     // --readme-art <出力先> <app-icon.svg>  README の画像(スクショ・サムネ)を書き出して終える
     app.setActivationPolicy(.prohibited)
@@ -134,6 +151,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var capturing = false
     private var appearanceSink: AnyCancellable?
     private var menuBarSink: AnyCancellable?
+    private var dockSink: AnyCancellable?
+    /// 初回のセットアップ・許可だけの窓
+    private var setup: SetupWindowController?
 
     /// ログイン項目として起こされた(このときは窓を出さない)
     private var launchedAtLogin = false
@@ -161,6 +181,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
         model.requestImageCapture = { [weak self] in self?.startImageCapture() }
+        model.requestSetup = { [weak self] regrantOnly in self?.showSetup(regrantOnly: regrantOnly) }
+        // 初回のセットアップを出すのは、許可が無く履歴も無い人だけ。それ以外の人は済んだことにする
+        // (以後は許可が外れても、許可だけの窓を出す)
+        if !settings.setupDone && !setupPending { settings.setupDone = true }
         // 外観(自動 / ライト / ダーク)はすぐに効かせる
         appearanceSink = settings.$appearanceRaw.sink { raw in
             NSApp.appearance = (AppearanceMode(rawValue: raw) ?? .auto).nsAppearance
@@ -172,9 +196,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         // Finder や Spotlight から開いたら窓を出す(Dock にもメニューバーにも出ないので、ショートカットを忘れたときの戻り道)。
         // 裏で起こされたとき(open -g・ログイン時)は前に来ないので出さない
+        applyActivationPolicy()
+        dockSink = settings.$showInDock.dropFirst().removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.applyActivationPolicy() }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self, !self.launchedAtLogin else { return }
-            if NSApp.isActive { self.showMainWindow() }
+            // セットアップの途中で開き直されたら(前に出ていなくても)続きを出す
+            if self.setupPending, NSApp.isActive || self.settings.setupStep != nil {
+                self.showSetup(regrantOnly: false)
+            } else if NSApp.isActive {
+                self.showMainWindow()
+            }
         }
 
         // ⌘C 連打: ほかのアプリで ⌘C を 2 回続けて押したら、コピーされた文字を訳す(アクセシビリティの許可が要る)
@@ -202,6 +235,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
 
         escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // セットアップの「試してみる」で見本の文に ⌘C 連打(自分の窓のキーは上の見張りに来ないので、ここで受ける)
+            if event.keyCode == 8, !event.isARepeat, let self, self.setupTrying != nil,
+               event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command {
+                self.copyPressed()
+                return event
+            }
             // プルダウンの一覧が開いていれば、キーはその一覧が受ける(上下・↩・esc)
             if FloatLayer.anyPopupOpen { return event }
             // 何にもフォーカスが無いときに Enter を押したら、上の入力欄に移る
@@ -238,8 +277,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showMainWindow()
+        if setupPending || setup?.isVisible == true { showSetup(regrantOnly: false) } else { showMainWindow() }
         return true
+    }
+
+    // MARK: セットアップ
+
+    /// 初回のセットアップがまだ(終えておらず、許可も履歴も無い)
+    private var setupPending: Bool {
+        !settings.setupDone && (settings.setupStep != nil || (!SelectionReader.isTrusted && model.entries.isEmpty))
+    }
+
+    /// セットアップの窓を出している間と、設定で Dock に出すときは、ふつうのアプリとして Dock にアイコンを出す
+    private func applyActivationPolicy() {
+        let want: NSApplication.ActivationPolicy = (setup?.isVisible == true || settings.showInDock) ? .regular : .accessory
+        if NSApp.activationPolicy() != want { NSApp.setActivationPolicy(want) }
+    }
+
+    /// セットアップの窓を出す。regrantOnly なら許可の手順だけの細い窓
+    func showSetup(regrantOnly: Bool) {
+        if let s = setup, s.isVisible {
+            // 全部の手順を出しているときに許可だけを頼まれたら、そのまま前に出す
+            if s.flow.regrantOnly == regrantOnly || !s.flow.regrantOnly {
+                s.show()
+                return
+            }
+            s.onClosed = nil
+            s.window.close()
+        }
+        let s = SetupWindowController(settings: settings, model: model, regrantOnly: regrantOnly)
+        // 開き直した後(画面収録の「終了して再度開く」など)は、前の手順から続ける
+        if !regrantOnly, !settings.setupDone, let n = settings.setupStep, let st = SetupStep(rawValue: n), st != .welcome {
+            s.flow.resume(at: st)
+        }
+        s.onClosed = { [weak self] flow in
+            guard let self else { return }
+            self.setup = nil
+            self.applyActivationPolicy()
+            self.model.accessibilityTrusted = SelectionReader.isTrusted
+            // 終えたら翻訳の窓を出す(試した訳がそのまま並んでいる)
+            if flow.finished { self.showMainWindow() }
+        }
+        setup = s
+        if !regrantOnly { mainWindow?.orderOut(nil) }
+        NSApp.setActivationPolicy(.regular)
+        s.show()
+    }
+
+    /// セットアップの「試してみる」を出している
+    private var setupTrying: SetupFlow? {
+        guard let s = setup, s.isVisible, !s.flow.regrantOnly, s.flow.step == .tryIt else { return nil }
+        return s.flow
     }
 
     // MARK: 貼り付け
@@ -258,6 +346,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: ショートカット
 
     private func hotKeyPressed() {
+        // セットアップの「試してみる」なら、選んだ文字を訳して結果をその画面に出す
+        if let flow = setupTrying, let s = setup {
+            Task { @MainActor in
+                guard SelectionReader.isTrusted else { flow.tryState = .cannotRead; s.show(); return }
+                if s.window.isKeyWindow && NSApp.isActive {
+                    flow.tryTranslate(flow.sampleSelection())
+                } else {
+                    // ほかのアプリで選んだ文字でも試せる
+                    let text = await SelectionReader.readSelectedText()
+                    s.show()
+                    flow.tryTranslate(text)
+                }
+            }
+            return
+        }
+        // セットアップの途中は、その窓を前に出すだけ
+        if let s = setup, s.isVisible, !s.flow.regrantOnly {
+            s.show()
+            return
+        }
+        // 許可が外れていたら、許可の手順だけの窓を出す
+        if !SelectionReader.isTrusted {
+            model.accessibilityTrusted = false
+            showSetup(regrantOnly: settings.setupDone)
+            return
+        }
         // 窓が一番前にあるときに押したら、しまって前のアプリに戻す(後ろにあるだけなら、ほかのアプリで選んだ文字を訳す)
         if isMainWindowFrontmost {
             hideMainWindow()
@@ -278,9 +392,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             Task { @MainActor in
                 // 2 回目の ⌘C がクリップボードに入るのを少し待つ
                 try? await Task.sleep(nanoseconds: 150_000_000)
-                if let text = NSPasteboard.general.string(forType: .string) {
-                    model.translate(text)
+                let text = NSPasteboard.general.string(forType: .string)
+                // セットアップの「試してみる」なら、結果をその画面に出す
+                if let flow = setupTrying {
+                    setup?.show()
+                    flow.tryTranslate(text)
+                    return
                 }
+                if let text { model.translate(text) }
                 showMainWindow()
             }
         } else {
@@ -320,6 +439,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func captureFinished(file: URL, wasVisible: Bool) {
         capturing = false
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+        // セットアップの「試してみる」から撮ったら、結果をその画面に出す
+        if let flow = setupTrying {
+            if size > 0 {
+                flow.tryTranslateImage(file)
+                try? FileManager.default.removeItem(at: file)
+            }
+            setup?.show()
+            return
+        }
         if size > 0 {
             model.translateImage(at: file)
             try? FileManager.default.removeItem(at: file)

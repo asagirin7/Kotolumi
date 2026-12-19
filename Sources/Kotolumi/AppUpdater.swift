@@ -29,6 +29,7 @@ final class AppUpdater: NSObject, ObservableObject, SPUUpdaterDelegate {
     func start() {
         guard controller == nil,
               let feed = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String, !feed.isEmpty,
+              !(Bundle.main.bundleIdentifier ?? "").hasSuffix(".setuptest"),
               !Self.isOnReadOnlyVolume else { return }
         let c = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
         controller = c

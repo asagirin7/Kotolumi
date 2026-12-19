@@ -123,6 +123,9 @@ public final class ClaudeCLITranslator: Translator, @unchecked Sendable {
             env["PATH"] = (extraPath + [env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"]).joined(separator: ":")
             // 別の claude の中から起動されたときの印を消す
             for key in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT"] { env.removeValue(forKey: key) }
+            // 利用者の CLAUDE.md や自動のメモを訳に混ぜない(メモへの返事が訳の頭に付くことがあった)
+            env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+            env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
             process.environment = env
 
             let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()

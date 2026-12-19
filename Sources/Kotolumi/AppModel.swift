@@ -37,6 +37,8 @@ final class AppModel: ObservableObject {
     @Published var imageHotKeyRegistered = true
     /// 画像を撮る(窓を隠して範囲を選ばせる)。AppDelegate が入れる
     var requestImageCapture: (() -> Void)?
+    /// セットアップの窓を出す(true なら許可の手順だけ)。AppDelegate が入れる
+    var requestSetup: ((Bool) -> Void)?
     @Published var showingSettings = false
     /// 設定を開いたときに見せる所(「モデルを選ぶ…」から開いたらモデルの所までスクロールする)
     enum SettingsFocus { case models }
@@ -248,18 +250,20 @@ final class AppModel: ObservableObject {
     }
 
     /// 撮った画像を小さくして履歴の場所に置き、訳す
-    func translateImage(at url: URL) {
+    @discardableResult
+    func translateImage(at url: URL) -> UUID? {
         translateImages(at: [url], note: "")
     }
 
     /// 画像(何枚でも)を小さくして履歴の場所に置き、訳す。note は添えた補足
-    func translateImages(at urls: [URL], note: String) {
+    @discardableResult
+    func translateImages(at urls: [URL], note: String) -> UUID? {
         notice = nil
         // 同じ画像(中身が同じ)と同じ補足なら、訳さずにその履歴を出す
         let hash = HistoryStore.imageHash(of: urls)
         if let hash, let same = HistoryStore.findSameImage(entries, hash: hash, note: note, target: settings.targetCode) {
             reopen(same.id)
-            return
+            return same.id
         }
         let id = UUID()
         var names: [String] = []
@@ -268,11 +272,11 @@ final class AppModel: ObservableObject {
             guard Self.writeDownscaled(from: url, to: imagesDirectory.appendingPathComponent(name), maxPixel: 1600) else {
                 notice = "画像を読めませんでした"
                 for n in names { try? FileManager.default.removeItem(at: imagesDirectory.appendingPathComponent(n)) }
-                return
+                return nil
             }
             names.append(name)
         }
-        guard !names.isEmpty else { return }
+        guard !names.isEmpty else { return nil }
         let model = imageModel
         var entry = HistoryEntry(id: id, sourceText: note.trimmingCharacters(in: .whitespacesAndNewlines), sourceLanguage: nil,
                                  targetLanguage: settings.targetCode, model: model.id, imageFiles: names)
@@ -283,6 +287,7 @@ final class AppModel: ObservableObject {
         tab = .literal
         run(entry, modes: [.literal])
         persist()
+        return entry.id
     }
 
     /// 長い辺を maxPixel までに縮めて JPEG で書く(小さければそのまま)。
@@ -413,16 +418,18 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func translate(_ raw: String, target forced: Language? = nil) {
+    /// 訳す。訳を入れた履歴の id を返す(前に同じ文を訳していれば、その履歴の id)
+    @discardableResult
+    func translate(_ raw: String, target forced: Language? = nil) -> UUID? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        guard !text.isEmpty else { return nil }
         notice = nil
         let source = Language.detect(text)
         let target = forced ?? Language.resolveTarget(source: source, preferred: settings.target, fallback: settings.fallback)
         // 全く同じ原文を同じ言語へ訳したことがあれば、訳さずにその履歴を出す
         if forced == nil, let same = HistoryStore.findSame(entries, text: text, target: target.code) {
             reopen(same.id)
-            return
+            return same.id
         }
         let entry = HistoryEntry(sourceText: text, sourceLanguage: source?.code, targetLanguage: target.code, model: settings.modelID)
         entries.insert(entry, at: 0)
@@ -431,6 +438,7 @@ final class AppModel: ObservableObject {
         tab = .literal
         run(entry, modes: [.literal])
         persist()
+        return entry.id
     }
 
     /// 前に訳した履歴をもう一度出す。列の一番上(ピン留めの下)に上げ、日時を今にして残す期間を数え直す。

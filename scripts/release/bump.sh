@@ -15,7 +15,10 @@ build=${2:-$((oldbuild + 1))}
 if [[ $(printf '%s\n%s\n' "$old" "$new" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1) != "$new" ]]; then
   echo "表示するバージョンが前($old)より小さい: $new" >&2; exit 1
 fi
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $new" -c "Set :CFBundleVersion $build" $plist
+# PlistBuddy で書くと Info.plist のコメントと並びが消えるので、その 2 行だけを書き換える
+perl -0pi -e "s#(<key>CFBundleShortVersionString</key><string>)[^<]*#\${1}$new#; s#(<key>CFBundleVersion</key><string>)[^<]*#\${1}$build#" $plist
+[[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" $plist) == $new && $(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" $plist) == $build ]] \
+  || { echo "Info.plist のバージョンを書き換えられませんでした" >&2; exit 1; }
 notes=scripts/release/notes/$new.md
 if [[ ! -f $notes ]]; then
   mkdir -p ${notes:h}

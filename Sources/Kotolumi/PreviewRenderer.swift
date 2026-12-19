@@ -199,6 +199,19 @@ enum PreviewRenderer {
         fu.previewHoverID = fid1
         fu.previewScrollY = 640
         render(main(fu), size: CGSize(width: 1000, height: 760), to: dir.appendingPathComponent("main-followup\(suffix).png"))
+        // 質問の「その他」の一覧: 乗せて流し切った形(文字の頭が切れないか)。狭い窓・長い英語の項目でも
+        DropdownPreview.openKey = "followUpMore"
+        DropdownPreview.followUpTarget = fid1
+        DropdownPreview.highlight = 0
+        FadeMetrics.previewProgress = 1
+        for (name, w, extra) in [("", 1000.0, false), ("-narrow", 560.0, false), ("-long", 1000.0, true), ("-long-narrow", 560.0, true)] {
+            DropdownPreview.extraItems = extra
+                ? [.divider("x"), .item("Delete this question and everything below it", destructive: true) {}, .item("Copy as Markdown with the original text") {}]
+                : []
+            render(main(fu), size: CGSize(width: w, height: 760), to: dir.appendingPathComponent("popup-followup\(name)\(suffix).png"))
+        }
+        DropdownPreview.openKey = nil; DropdownPreview.followUpTarget = nil; DropdownPreview.highlight = nil
+        DropdownPreview.extraItems = []; FadeMetrics.previewProgress = nil
         // 左下のモデルのボタン: 右端に付く。長い名前は省略する(狭い窓と広い窓)
         let longName = makeModel(trusted: true)
         longName.settings.modelID = "codex:gpt-6.3-astra-extra-long-preview-model"
@@ -449,7 +462,7 @@ enum PreviewRenderer {
         return name
     }
 
-    private static func previewSettings() -> AppSettings {
+    static func previewSettings() -> AppSettings {
         let defaults = UserDefaults(suiteName: "KotolumiPreview-\(UUID().uuidString)")!
         return AppSettings(defaults: defaults)
     }

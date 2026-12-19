@@ -456,16 +456,13 @@ struct AccessibilityBanner: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "hand.raised.fill").foregroundStyle(Color.orange)
             VStack(alignment: .leading, spacing: 6) {
-                Text("選んだ文字を読むには、アクセシビリティの許可が要ります")
+                Text("選んだ文字を読むには、macOS の許可が要ります")
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
-                Text("システム設定 › プライバシーとセキュリティ › アクセシビリティ で Kotolumi をオンにしてください。上の欄に貼り付ければ、許可が無くても訳せます。")
+                Text("手順を図で案内します。上の欄に貼り付ければ、許可が無くても訳せます。")
                     .font(.system(size: 12.5)).foregroundStyle(Theme.subtext)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
-                    Button("システム設定を開く") {
-                        SelectionReader.requestTrust()
-                        SelectionReader.openAccessibilitySettings()
-                    }
+                    Button("許可の手順を開く") { model.requestSetup?(true) }
                     Button("許可したので確かめる") { model.accessibilityTrusted = SelectionReader.isTrusted }
                 }
                 .controlSize(.small)

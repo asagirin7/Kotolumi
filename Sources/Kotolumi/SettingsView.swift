@@ -170,7 +170,7 @@ struct SettingsView: View {
                     }, previewKey: "appearance")
                 }
                 RowDivider()
-                SettingsRow(title: "アクセシビリティの許可", detail: "選んだ文字を読んだり、⌘C 連打を受けたりするのに使います") {
+                SettingsRow(title: "文字を読む許可", detail: "選んだ文字を読んだり、⌘C 連打を受けたりするのに使います") {
                     HStack(spacing: 10) {
                         HStack(spacing: 6) {
                             Circle().fill(model.accessibilityTrusted ? Color.green : Color.orange).frame(width: 8, height: 8)
@@ -178,19 +178,32 @@ struct SettingsView: View {
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(Theme.subtext)
                         }
-                        PillButton(title: model.accessibilityTrusted ? "確かめる" : "システム設定を開く") {
-                            if model.accessibilityTrusted {
-                                model.accessibilityTrusted = SelectionReader.isTrusted
-                            } else {
-                                SelectionReader.requestTrust()
-                                SelectionReader.openAccessibilitySettings()
+                        PillButton(title: model.accessibilityTrusted ? "確かめる" : "許可の手順を開く") {
+                            model.accessibilityTrusted = SelectionReader.isTrusted
+                            if !model.accessibilityTrusted {
+                                model.closeSettings()
+                                model.requestSetup?(true)
                             }
                         }
                     }
                 }
                 RowDivider()
+                SettingsRow(title: "セットアップをやり直す", detail: "初めて開いたときの案内(許可・AI・言語・ショートカット・試す)をもう一度出します") {
+                    PillButton(title: "やり直す") {
+                        model.closeSettings()
+                        model.requestSetup?(false)
+                    }
+                }
+                RowDivider()
                 SettingsRow(title: "メニューバーに表示", detail: "オフなら窓はショートカットで出します\nアプリを開き直しても窓が出ます") {
                     Toggle("", isOn: $settings.showInMenuBar)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .tint(Theme.accent)
+                }
+                RowDivider()
+                SettingsRow(title: "Dock に表示", detail: "オンなら、ふつうのアプリのように Dock にアイコンを出します\nアイコンを押すと窓が出ます") {
+                    Toggle("", isOn: $settings.showInDock)
                         .toggleStyle(.switch)
                         .labelsHidden()
                         .tint(Theme.accent)
@@ -741,7 +754,7 @@ private struct PillLabel: View {
 }
 
 /// 設定のプルダウン(アプリ独自の一覧を出す)
-private struct PillMenu: View {
+struct PillMenu: View {
     let label: String
     var symbol: String?
     let items: [PopupItem]
@@ -802,7 +815,7 @@ struct ShortcutRecorder: View {
                     if !recording, let combo {
                         KeyCaps(combo: combo)
                     } else {
-                        PillLabel(text: recording ? "キーを押す…" : "未設定", dim: !recording)
+                        PillLabel(text: recording ? "キーを押す" : "未設定", dim: !recording)
                     }
                 }
                     .overlay {

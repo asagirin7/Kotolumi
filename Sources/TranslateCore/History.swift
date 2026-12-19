@@ -145,7 +145,9 @@ public final class HistoryStore: @unchecked Sendable {
 
     public static var defaultURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("Kotolumi", isDirectory: true).appendingPathComponent("history.json")
+        // 初回の流れを試す版(bundle id が .setuptest で終わる)は、本物の履歴と分ける
+        let folder = (Bundle.main.bundleIdentifier ?? "").hasSuffix(".setuptest") ? "Kotolumi Setup Test" : "Kotolumi"
+        return base.appendingPathComponent(folder, isDirectory: true).appendingPathComponent("history.json")
     }
 
     public func load(now: Date = Date(), retention: HistoryRetention = .default) -> [HistoryEntry] {
