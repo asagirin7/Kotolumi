@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TranslateCore
 
 /// README の画像を書き出す(見本のデータで描く。窓は画面に出さない)。
 ///   --readme-art <出力先> <app-icon.svg>
@@ -11,20 +12,20 @@ enum ReadmeArt {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
         // 1. そのまま(ダーク)
-        let literal = PreviewRenderer.makeModel(trusted: true)
+        let literal = sampleModel()
         guard let litShot = snapshot(PreviewRenderer.main(literal), size: CGSize(width: 1000, height: 680), dark: true) else { return }
         let litFramed = framed(litShot, dark: true)
         write(litFramed, dir.appendingPathComponent("shot-literal-dark.png"))
 
         // 2. やさしく(ライト)
-        let plain = PreviewRenderer.makeModel(trusted: true)
+        let plain = sampleModel()
         plain.tab = .plain
         guard let plainShot = snapshot(PreviewRenderer.main(plain), size: CGSize(width: 1000, height: 820), dark: false) else { return }
         let plainFramed = framed(plainShot, dark: false)
         write(plainFramed, dir.appendingPathComponent("shot-plain-light.png"))
 
         // 3. 設定(ライト。窓の中に重ねて開いたところ)
-        let settings = PreviewRenderer.makeModel(trusted: true)
+        let settings = sampleModel()
         settings.showingSettings = true
         guard let setShot = snapshot(PreviewRenderer.main(settings), size: CGSize(width: 1000, height: 680), dark: false) else { return }
         write(framed(setShot, dark: false), dir.appendingPathComponent("shot-settings-light.png"))
@@ -35,6 +36,59 @@ enum ReadmeArt {
         guard let heroRep = snapshot(hero, size: CGSize(width: 1280, height: 640), dark: true) else { return }
         write(heroRep, dir.appendingPathComponent("hero.png"))
         write(resized(heroRep, to: CGSize(width: 1280, height: 640)), dir.appendingPathComponent("social-preview.png"))
+    }
+
+    /// README 用の見本の文。サムネの「選ぶ → キー → 訳」と同じ話(会議が金曜に移った)にそろえる
+    enum Sample {
+        static let source = """
+        Hi all, the meeting has been moved to Friday at 3 p.m. Please take a look at the attached slides before then, and let me know if anything needs to change.
+        """
+        static let literal = """
+        皆さん、会議は金曜日の午後 3 時に変更になりました。それまでに添付のスライドに目を通し、直したほうがよいところがあれば知らせてください。
+        """
+        static let plain = """
+        会議の日時が変わった、というお知らせです。
+
+        ### 変わったこと
+        - **金曜の午後 3 時に。** 会議がこの日時に移った。
+
+        ### お願い
+        - **スライドを読んでおく。** 添付のスライドに前もって目を通す。
+        - **直す所は伝える。** 気になる所があれば知らせる。
+        """
+        /// 左の列に並べる、前に訳した短い文
+        static let history = [
+            "Your order has shipped",
+            "Tap the gear icon to open settings",
+            "Thanks for the quick reply!",
+            "The package will arrive in 3-5 business days",
+            "Please review the attached draft",
+            "Battery life has been improved",
+            "Do not leave the door open",
+            "Free shipping on orders over $50",
+            "Restart the app to apply changes",
+        ]
+    }
+
+    /// 見本の文を入れたモデル(履歴の先頭を選んだところ)
+    static func sampleModel() -> AppModel {
+        let model = PreviewRenderer.makeModel(trusted: true)
+        let now = Date()
+        let first = HistoryEntry(createdAt: now, sourceText: Sample.source, sourceLanguage: "en", targetLanguage: "ja", model: "haiku",
+                                 outputs: ["literal": Sample.literal, "plain": Sample.plain])
+        var entries = [first]
+        for (n, t) in Sample.history.enumerated() {
+            entries.append(HistoryEntry(createdAt: now.addingTimeInterval(Double(-(n + 1) * 3600 * 9)), sourceText: t, sourceLanguage: "en",
+                                        targetLanguage: "ja", model: "haiku", outputs: ["literal": "…"]))
+        }
+        entries[5].pinned = true
+        model.entries = entries
+        model.selectedID = first.id
+        model.states = [first.id: [
+            .literal: ModeState(phase: .done, firstTokenAfter: 0.9, elapsed: 1.8),
+            .plain: ModeState(phase: .done, firstTokenAfter: 1.1, elapsed: 2.6),
+        ]]
+        return model
     }
 
     /// 画面に出さない窓で描いて、その画素(Retina なら 2 倍)を返す
@@ -138,7 +192,7 @@ enum ReadmeArt {
     }
 }
 
-/// サムネ(1280×640)。アイコンの紫を地に、ロゴ・ひとこと・「選ぶ → キー → 訳」・傾けた画面 2 枚
+/// サムネ(1280×640)。アイコンの紫を地に、ロゴと「Mac 用の AI 翻訳アプリ」・ひとこと・「英文を選ぶ → キー → 日本語の訳」・傾けた画面 2 枚
 private struct HeroArt: View {
     let icon: NSImage
     let front: NSImage
@@ -154,76 +208,92 @@ private struct HeroArt: View {
             LinearGradient(colors: [Self.c(0x1F0526), deep, Self.c(0x4A1456)], startPoint: .topLeading, endPoint: .bottomTrailing)
             // 光のにじみ(blur は画面に出さない描画に写らないので、円の放射グラデーションで描く)
             RadialGradient(colors: [lilac.opacity(0.42), lilac.opacity(0)], center: .center, startRadius: 0, endRadius: 420)
-                .frame(width: 840, height: 840).position(x: 1060, y: 150)
+                .frame(width: 840, height: 840).position(x: 1080, y: 150)
             RadialGradient(colors: [lilac.opacity(0.2), lilac.opacity(0)], center: .center, startRadius: 0, endRadius: 360)
                 .frame(width: 720, height: 720).position(x: 110, y: 650)
 
-            // 傾けて重ねた画面(後ろがライトのやさしく、前がダークのそのまま)
-            shot(back, width: 560).rotationEffect(.degrees(7)).position(x: 1080, y: 250)
-            shot(front, width: 680).rotationEffect(.degrees(-5)).position(x: 960, y: 430)
+            // 傾けて重ねた画面(後ろがライトのやさしく、前がダークのそのまま)。左の文字にかからないよう右へ寄せる
+            shot(back, width: 540).rotationEffect(.degrees(7)).position(x: 1130, y: 235)
+            shot(front, width: 640).rotationEffect(.degrees(-5)).position(x: 1035, y: 445)
 
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 14) {
-                    Image(nsImage: icon).resizable().interpolation(.high).frame(width: 104, height: 104)
-                        .padding(-10)
-                    Text("Kotolumi")
-                        .font(.system(size: 66, weight: .bold, design: .rounded))
-                        .foregroundStyle(cream)
+                HStack(spacing: 16) {
+                    Image(nsImage: icon).resizable().interpolation(.high).frame(width: 96, height: 96)
+                        .padding(-8)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Kotolumi")
+                            .font(.system(size: 56, weight: .bold, design: .rounded))
+                            .foregroundStyle(cream)
+                        Text("Mac 用の AI 翻訳アプリ")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(Self.c(0xD7A8FF))
+                    }
                 }
-                Spacer().frame(height: 46)
-                Text("選んで、押すだけ。")
-                    .font(.system(size: 60, weight: .heavy))
+                Spacer().frame(height: 40)
+                Text("選んだ文を、すぐ翻訳。")
+                    .font(.system(size: 54, weight: .heavy))
                     .foregroundStyle(cream)
-                Spacer().frame(height: 12)
-                Text("Select. Press. Understood.")
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                Spacer().frame(height: 10)
+                Text("Select text. Press a key. Translated.")
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .foregroundStyle(Self.c(0xD7A8FF))
-                Spacer().frame(height: 50)
+                Spacer().frame(height: 40)
                 flow
-                Spacer().frame(height: 30)
-                Text("Claude Code · Codex · Local LLM   |   macOS 15+ · Free & open source")
+                Spacer().frame(height: 34)
+                Text("Claude Code · Codex · ローカル LLM   |   macOS 15+ · 無料 · オープンソース")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(cream.opacity(0.72))
             }
             .padding(.leading, 76)
-            .padding(.top, 64)
+            .padding(.top, 88)
         }
         .frame(width: 1280, height: 640)
         .clipped()
     }
 
-    /// 選んだ文字 → ⌃⌥T → 訳
+    /// 英文を選ぶ → ⌃⌥T → 日本語の訳(縦に並べる)
     private var flow: some View {
-        HStack(spacing: 12) {
-            Text("notes now sync")
-                .font(.system(size: 21, weight: .semibold))
+        VStack(alignment: .leading, spacing: 12) {
+            // 選んだ英文(選択の色)
+            Text("The meeting has been moved to Friday.")
+                .font(.system(size: 23, weight: .semibold))
                 .foregroundStyle(cream)
                 .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 6).fill(lilac.opacity(0.45)))
-            arrow
-            HStack(spacing: 7) {
-                ForEach(["⌃", "⌥", "T"], id: \.self) { k in
-                    Text(k)
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(deep)
-                        .frame(width: 44, height: 44)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10).fill(cream)
-                                .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: 3)
-                        )
+                .background(RoundedRectangle(cornerRadius: 6).fill(Self.c(0x7B4FD6).opacity(0.75)))
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down").font(.system(size: 18, weight: .bold)).foregroundStyle(lilac)
+                    .frame(width: 28)
+                HStack(spacing: 6) {
+                    ForEach(["⌃", "⌥", "T"], id: \.self) { k in
+                        Text(k)
+                            .font(.system(size: 19, weight: .bold, design: .rounded))
+                            .foregroundStyle(deep)
+                            .frame(width: 38, height: 38)
+                            .background(
+                                RoundedRectangle(cornerRadius: 9).fill(cream)
+                                    .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: 3)
+                            )
+                    }
                 }
+                Text("を押すと")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(cream.opacity(0.8))
             }
-            arrow
-            Text("メモが同期")
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(cream)
-                .padding(.horizontal, 12).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 6).stroke(lilac, lineWidth: 1.5))
+            .padding(.leading, 4)
+            // 訳(アプリのカード風)
+            HStack(spacing: 10) {
+                Image(nsImage: icon).resizable().interpolation(.high).frame(width: 30, height: 30)
+                    .padding(-3)
+                Text("会議は金曜日に変更になりました。")
+                    .font(.system(size: 23, weight: .bold))
+                    .foregroundStyle(cream)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 12).fill(Self.c(0x2A0C33).opacity(0.9))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(lilac.opacity(0.8), lineWidth: 1.5))
+            )
         }
-    }
-
-    private var arrow: some View {
-        Image(systemName: "arrow.right").font(.system(size: 18, weight: .bold)).foregroundStyle(lilac)
     }
 
     private func shot(_ img: NSImage, width: CGFloat) -> some View {

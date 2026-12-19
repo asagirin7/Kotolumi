@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/hero.png" alt="Kotolumi — 選んで、押すだけ。 Select. Press. Understood." width="100%"></p>
+<p align="center"><img src="docs/images/hero.png" alt="Kotolumi — Mac 用の AI 翻訳アプリ。選んだ文を、すぐ翻訳。 Select text. Press a key. Translated." width="100%"></p>
 
 # Kotolumi
 
