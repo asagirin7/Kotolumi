@@ -16,8 +16,15 @@ struct FollowUpThread: View {
                 }
                 .transition(.opacity.combined(with: .offset(y: 6)))
             }
-            FollowUpBar(entry: entry)
-                .padding(.top, entry.followUps.isEmpty ? 0 : 4)
+            // 質問が上限に達したら欄の代わりに案内を出す(前のやり取りはそのまま)
+            Group {
+                if model.followUpLimitReached(entry) {
+                    FollowUpLimitNote()
+                } else {
+                    FollowUpBar(entry: entry)
+                }
+            }
+            .padding(.top, entry.followUps.isEmpty ? 0 : 4)
         }
         .animation(.easeOut(duration: 0.2), value: entry.followUps.map(\.id))
     }
@@ -232,7 +239,9 @@ struct FollowUpBar: View {
                                 fontSize: InputBar.fontSize, focusTick: model.focusFollowUpTick,
                                 maxHeight: Self.maxTextHeight, onSubmit: model.submitFollowUp)
                 if model.followUpInput.isEmpty {
-                    Text("追加で質問する")
+                    // 残りが少なくなったら控えめに残りを出す
+                    let left = model.remainingFollowUps(entry)
+                    Text(left <= InputLimits.followUpHintRemaining ? L("追加で質問する(あと \(left) 回)") : L("追加で質問する"))
                         .font(.system(size: InputBar.fontSize))
                         .foregroundStyle(Theme.faint)
                         .frame(height: InputBar.lineHeight, alignment: .leading)
@@ -256,6 +265,27 @@ struct FollowUpBar: View {
         // 外をクリックしたらフォーカスを外すために、欄の場所を覚えておく
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.followUpBoxFrame = $0 }
         .animation(.easeOut(duration: 0.15), value: focused)
+    }
+}
+
+/// 質問が上限に達したときに、質問の欄の代わりに出す案内(欄と同じ角丸・高さで、書けない)
+struct FollowUpLimitNote: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 14, weight: .medium))
+            Text(InputLimits.followUpLimitNotice)
+                .font(.system(size: 14))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Theme.subtext)
+        .padding(.horizontal, InputBar.horizontalPadding)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: InputBar.textTopInset * 2 + InputBar.lineHeight, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: InputBoxChrome.cornerRadius, style: .continuous).fill(Theme.chip.opacity(0.6)))
+        .overlay(RoundedRectangle(cornerRadius: InputBoxChrome.cornerRadius, style: .continuous).strokeBorder(Theme.stroke, lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 }
 

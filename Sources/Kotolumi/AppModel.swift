@@ -174,8 +174,17 @@ final class AppModel: ObservableObject {
         return [first] + TranslationMode.imageOrder.filter { $0 != first }
     }
 
-    /// 最初に訳すタブ(並びの左端)
-    func firstTab(for entry: HistoryEntry) -> TranslationMode { tabs(for: entry)[0] }
+    /// 最初に開いて訳すタブ。ふつうは並びの左端。長い文(InputLimits.plainFirstCharacters を超える)は
+    /// 要点から読めるよう「やさしく」で開く(タブの並びはそのまま。「そのまま」は押したときに訳す)
+    func firstTab(for entry: HistoryEntry) -> TranslationMode {
+        if !entry.isImage, InputLimits.opensPlainFirst(entry.sourceText) {
+            // 前の版で「そのまま」だけ訳した長い履歴は、そのまま「そのまま」で開く(開き直しで訳し直さない)
+            let hasLiteral = !(entry.output(.literal) ?? "").isEmpty
+            let hasPlain = !(entry.output(.plain) ?? "").isEmpty
+            if hasPlain || !hasLiteral { return .plain }
+        }
+        return tabs(for: entry)[0]
+    }
 
     var selectedEntry: HistoryEntry? {
         guard let id = selectedID else { return nil }
@@ -375,7 +384,12 @@ final class AppModel: ObservableObject {
         return CGImageDestinationFinalize(out)
     }
 
+    /// 入力欄の文が上限(InputLimits.maxCharacters)を超えているか。超えていれば送るボタンを押せない
+    var inputTooLong: Bool { InputLimits.isTooLong(input) }
+
     func submitInput() {
+        // 長すぎるときは送らない(欄の文はそのまま残す。勝手に切って訳さない)
+        guard !inputTooLong else { return }
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if !attachments.isEmpty {
             // 画像を添えていれば画像を訳す(文字は補足として渡す)
@@ -492,6 +506,11 @@ final class AppModel: ObservableObject {
     func translate(_ raw: String, target forced: Language? = nil) -> UUID? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
+        // 長すぎる文は訳さずに知らせる(勝手に切って訳さない)
+        if InputLimits.isTooLong(text) {
+            notice = InputLimits.tooLongNotice
+            return nil
+        }
         notice = nil
         let source = Language.detect(text)
         let target = forced ?? Language.resolveTarget(source: source, preferred: settings.target, fallback: settings.fallback)
@@ -505,8 +524,9 @@ final class AppModel: ObservableObject {
         entries.insert(entry, at: 0)
         selectedID = entry.id
         sourceExpanded = false
-        tab = .literal
-        run(entry, modes: [.literal])
+        // 長い文は「やさしく」から(firstTab)
+        tab = firstTab(for: entry)
+        run(entry, modes: [tab])
         persist()
         return entry.id
     }
@@ -798,10 +818,27 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// この訳への質問のうち、数えるもの(答えが出たもの。答えが出ずに失敗したものは数えない)
+    func countedFollowUps(_ entry: HistoryEntry) -> Int {
+        entry.followUps.filter { f in
+            if f.answer.isEmpty { return false }
+            if case .failed? = followUpStates[f.id]?.phase { return false }
+            return true
+        }.count
+    }
+
+    /// あと何回質問できるか(前から上限を超えている履歴は 0)
+    func remainingFollowUps(_ entry: HistoryEntry) -> Int {
+        max(0, InputLimits.maxFollowUps - countedFollowUps(entry))
+    }
+
+    /// 質問が上限に達したか(達したら新しい質問は送れない。前のやり取りの表示・書き直しはそのまま)
+    func followUpLimitReached(_ entry: HistoryEntry) -> Bool { remainingFollowUps(entry) == 0 }
+
     /// 「追加で質問する」の欄から送る(⌘↩)
     func submitFollowUp() {
         let q = followUpInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, let entry = selectedEntry, !isFollowUpRunning(entry),
+        guard !q.isEmpty, let entry = selectedEntry, !isFollowUpRunning(entry), !followUpLimitReached(entry),
               let i = entries.firstIndex(where: { $0.id == entry.id }) else { return }
         let f = FollowUp(question: q, model: followUpModel(for: entries[i]))
         entries[i].followUps.append(f)
@@ -908,6 +945,8 @@ final class AppModel: ObservableObject {
             persist()
         }
         followUpStates[followUpID] = st
+        // 上限に達したら質問の欄は案内に替わるので、フォーカスを外しておく
+        if case .done = st.phase, followUpLimitReached(entries[i]) { followUpFocused = false }
     }
 
     // MARK: モデルの一覧

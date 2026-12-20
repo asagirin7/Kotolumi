@@ -171,20 +171,6 @@ enum ViewerChecks {
         func check(_ ok: Bool, _ s: String) { if !ok { ng += 1 }; log.append("\(ok ? "OK" : "NG") \(s)") }
         func settle(_ t: Double) { RunLoop.main.run(until: Date().addingTimeInterval(t)) }
 
-        // 1) 慣性のスクロール
-        if let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: -40, wheel2: 0, wheel3: 0) {
-            cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
-            let plain = NSEvent(cgEvent: cg)!
-            check(MainWindow.dampedMomentum(plain) == nil, "指で動かしている間(慣性でない)はそのまま")
-            cg.setIntegerValueField(.scrollWheelEventMomentumPhase, value: 2)  // continue
-            let mom = NSEvent(cgEvent: cg)!
-            if let d = MainWindow.dampedMomentum(mom) {
-                let r = d.scrollingDeltaY / mom.scrollingDeltaY
-                check(abs(r - MainWindow.momentumScale) < 0.06 && !d.momentumPhase.isEmpty,
-                      String(format: "慣性の移動量 %.1f → %.1f(%.2f 倍)、慣性の印は残る", mom.scrollingDeltaY, d.scrollingDeltaY, r))
-            } else { check(false, "慣性を弱められない") }
-        }
-
         // 2) 上の帯のダブルクリック
         let model = PreviewRenderer.makeModel(trusted: true)
         let host = NSHostingView(rootView: PreviewRenderer.main(model))

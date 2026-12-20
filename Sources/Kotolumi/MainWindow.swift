@@ -23,27 +23,8 @@ final class MainWindow: NSWindow {
         return content.hitTest(parent.convert(locationInWindow, from: nil))
     }
 
-    /// 指を離した後の流れ(慣性のスクロール)を弱める倍率。1 なら macOS のまま
-    nonisolated(unsafe) static var momentumScale: Double = 0.35
     /// 帯のダブルクリックで広げないとき(設定・拡大表示を開いている間)
     var blockTitlebarZoom: () -> Bool = { false }
-    /// 慣性を弱めるか(画像の拡大表示を開いている間は macOS のまま)
-    var dampMomentum: () -> Bool = { true }
-
-    /// 慣性のスクロールの移動量だけを momentumScale 倍にした写し。慣性でなければ nil
-    static func dampedMomentum(_ event: NSEvent, scale: Double = momentumScale) -> NSEvent? {
-        guard event.type == .scrollWheel, !event.momentumPhase.isEmpty, scale < 1, let cg = event.cgEvent?.copy() else { return nil }
-        for axis in [(CGEventField.scrollWheelEventPointDeltaAxis1, CGEventField.scrollWheelEventFixedPtDeltaAxis1, CGEventField.scrollWheelEventDeltaAxis1),
-                     (.scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2, .scrollWheelEventDeltaAxis2)] {
-            cg.setDoubleValueField(axis.1, value: cg.getDoubleValueField(axis.1) * scale)
-            cg.setIntegerValueField(axis.0, value: Int64((Double(cg.getIntegerValueField(axis.0)) * scale).rounded()))
-            // 行の量を書き換えると点の量が作り直されて二重に縮むので、トラックパッドなど連続のときは触らない
-            if cg.getIntegerValueField(.scrollWheelEventIsContinuous) == 0 {
-                cg.setIntegerValueField(axis.2, value: Int64((Double(cg.getIntegerValueField(axis.2)) * scale).rounded()))
-            }
-        }
-        return NSEvent(cgEvent: cg)
-    }
 
     /// 上の帯のダブルクリックで、システム設定(デスクトップと Dock の「タイトルバーをダブルクリックして」)のとおりにする。
     /// 帯の中身は SwiftUI が覆っているので、ふつうの窓のように窓が受けてくれない。ボタン・欄の上は除く
@@ -114,7 +95,10 @@ final class MainWindow: NSWindow {
     override func sendEvent(_ event: NSEvent) {
         switch event.type {
         case .scrollWheel:
-            if dampMomentum(), let damped = Self.dampedMomentum(event) { super.sendEvent(damped); return }
+            // 指を止めてから離したら、離した後に流れないようにする
+            ScrollStopper.shared.handle(event, in: self)
+            super.sendEvent(event)
+            return
         case .leftMouseDown where event.clickCount == 2 && redirectTarget(at: event.locationInWindow) == nil:
             if let action = titlebarDoubleClickAction(at: event.locationInWindow) {
                 performTitlebar(action)

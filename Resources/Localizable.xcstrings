@@ -183,6 +183,40 @@
         }
       }
     },
+    "%@ 字までです": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %@ characters"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 字までです"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대 %@자까지입니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 %@ 个字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 %@ 個字"
+          }
+        }
+      }
+    },
     "%@(画像は %@ で読めないため)": {
       "localizations": {
         "en": {
@@ -3469,6 +3503,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "出現此確認時，按一下左側的「打開系統設定」。如果沒有出現，請使用下方的「打開系統設定」。"
+          }
+        }
+      }
+    },
+    "この訳への質問は %lld 回までです。新しく訳し直してください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can ask up to %lld questions about one translation. Please translate again to start fresh."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この訳への質問は %lld 回までです。新しく訳し直してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 하나에 질문은 %lld번까지입니다. 새로 번역해 주세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个翻译最多可提问 %lld 次。请重新翻译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個翻譯最多可提問 %lld 次。請重新翻譯。"
           }
         }
       }
@@ -13907,6 +13975,40 @@
         }
       }
     },
+    "追加で質問する(あと %lld 回)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask a follow-up (%lld left)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加で質問する(あと %lld 回)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가 질문하기(%lld번 남음)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续提问（还剩 %lld 次）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續提問（還剩 %lld 次）"
+          }
+        }
+      }
+    },
     "送る": {
       "localizations": {
         "en": {
@@ -14073,6 +14175,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "所選模型無法讀取影像時，用此模型翻譯影像"
+          }
+        }
+      }
+    },
+    "選んだ文が長すぎます(%@ 字まで)。短く分けて訳してください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected text is too long (up to %@ characters). Please split it and translate it in parts."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ文が長すぎます(%@ 字まで)。短く分けて訳してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 텍스트가 너무 깁니다(최대 %@자). 나누어서 번역하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文字过长（最多 %@ 个字）。请分段翻译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選文字過長（最多 %@ 個字）。請分段翻譯。"
           }
         }
       }

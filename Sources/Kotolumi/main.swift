@@ -59,6 +59,24 @@ if let i = arguments.firstIndex(of: "--star-test"), i + 1 < arguments.count {
     MainActor.assumeIsolated { StarPromptChecks.run(to: URL(fileURLWithPath: arguments[i + 1])) }
     exit(0)
 }
+if let i = arguments.firstIndex(of: "--scroll-end-test"), i + 1 < arguments.count {
+    // --scroll-end-test <出力ファイル>  指を止めてから離したとき、離した後に一覧を流さない直し(窓は画面に出さない)
+    app.setActivationPolicy(.accessory)
+    MainActor.assumeIsolated { ScrollEndChecks.run(to: arguments[i + 1]) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--limits-test"), i + 1 < arguments.count {
+    // --limits-test <出力先>  訳す文字数と追加の質問の回数の上限(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { LimitChecks.run(to: URL(fileURLWithPath: arguments[i + 1])) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--scrollbar-test"), i + 1 < arguments.count {
+    // --scrollbar-test <出力ファイル>  窓を出したとき、触っていない一覧にスクロールバーが出るか(窓は透明のまま画面の外、前に出さない)
+    app.setActivationPolicy(.accessory)
+    MainActor.assumeIsolated { ScrollbarChecks.run(to: arguments[i + 1]) }
+    exit(0)
+}
 if let i = arguments.firstIndex(of: "--hover-test"), i + 1 < arguments.count {
     // --hover-test <出力ファイル>  履歴の行の操作ボタンが乗って 0.2 秒後に出るか(窓は画面に出さない)
     app.setActivationPolicy(.prohibited)
@@ -164,6 +182,8 @@ if let i = arguments.firstIndex(of: "--ax-window-experiment"), i + 1 < arguments
     exit(0)
 }
 
+// 窓を出しただけではスクロールバーを出さない(ScrollerFlash.swift)
+ScrollerFlash.suppressOnWindowOrderIn()
 let delegate = MainActor.assumeIsolated { AppDelegate() }
 app.delegate = delegate
 // Dock に出す設定なら、起動しきる前からふつうのアプリにしておく。
@@ -601,8 +621,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     .environmentObject(settings)))
             // 上の入力欄は信号機の帯に重なる。帯の中でも押したら欄に届ける
             w.passThrough = { [weak self] in self.map { [$0.model.inputBoxFrame] } ?? [] }
-            // 指を離した後の流れ(慣性)を弱める。画像の拡大表示を開いている間は macOS のまま
-            w.dampMomentum = { [weak self] in self?.model.viewer == nil }
             w.blockTitlebarZoom = { [weak self] in self.map { $0.model.viewer != nil || $0.model.showingSettings || $0.model.showingStarPrompt } ?? false }
             // 感謝と Star の案内は、窓が出ていて一番前にあるときだけ出す
             model.starPromptPresentable = { [weak self] in self?.isMainWindowFrontmost ?? false }

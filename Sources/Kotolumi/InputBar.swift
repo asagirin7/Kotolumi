@@ -87,6 +87,11 @@ struct InputBar: View {
 
             // ボタンの行は欄の下端に付ける(縮むと文字と同じ行に上がり、広がると下へ降りる)
             HStack(spacing: 10) {
+                // 字数は上限に近づいたときだけ、ボタンの行の左に出す(行はもとからあるので、欄の高さは変わらない)
+                if !compact, let n = InputLimits.counterValue(model.input) {
+                    CharCounter(count: n)
+                        .padding(.leading, Self.horizontalPadding - 10)
+                }
                 Spacer(minLength: 0)
                 trailingButtons(compact: compact)
             }
@@ -114,8 +119,30 @@ struct InputBar: View {
                 model.requestImageCapture?()
             }
             let empty = model.input.isEmpty && model.attachments.isEmpty
-            SendButton(enabled: !empty, hint: L("翻訳"), shortcut: settings.sendKey.symbol, symbol: SendButton.translateSymbol, action: model.submitInput)
+            let tooLong = model.inputTooLong
+            SendButton(enabled: !empty && !tooLong, hint: tooLong ? InputLimits.tooLongHint : L("翻訳"),
+                       shortcut: tooLong ? nil : settings.sendKey.symbol, symbol: SendButton.translateSymbol, action: model.submitInput)
         }
+    }
+}
+
+/// 入力欄の字数「8,123 / 10,000」。上限を超えたら警告の色
+struct CharCounter: View {
+    let count: Int
+
+    var body: some View {
+        let over = count > InputLimits.maxCharacters
+        HStack(spacing: 4) {
+            if over {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 11.5, weight: .semibold))
+            }
+            Text(verbatim: "\(InputLimits.formatted(count)) / \(InputLimits.maxText)")
+                .font(.system(size: 12.5, weight: over ? .semibold : .regular).monospacedDigit())
+        }
+        .foregroundStyle(over ? Theme.danger : Theme.faint)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
     }
 }
 
