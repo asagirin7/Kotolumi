@@ -69,6 +69,8 @@ public enum TranslationMode: String, Codable, CaseIterable, Identifiable, Sendab
     case literal
     /// 要点をわかりやすくした訳
     case plain
+    /// 画像の文字だけを訳に描き替えた画像(画像のときだけ)。出力は ImageOverlayData の JSON
+    case overlay
 
     public var id: String { rawValue }
 
@@ -76,6 +78,16 @@ public enum TranslationMode: String, Codable, CaseIterable, Identifiable, Sendab
         switch self {
         case .literal: return L("そのまま")
         case .plain: return L("やさしく")
+        case .overlay: return L("画像のまま")
         }
     }
+
+    /// タブの名前。画像の訳では「そのまま」を「文字だけ」と呼ぶ(「画像のまま」と並ぶので)
+    public func title(isImage: Bool) -> String {
+        isImage && self == .literal ? L("文字だけ") : title
+    }
+
+    /// 画像の訳で選べる並び(設定の既定が左端に来て、残りはこの順)
+    public static let imageOrder: [TranslationMode] = [.literal, .overlay, .plain]
+    public static let textOrder: [TranslationMode] = [.literal, .plain]
 }

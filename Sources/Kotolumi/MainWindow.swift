@@ -23,8 +23,105 @@ final class MainWindow: NSWindow {
         return content.hitTest(parent.convert(locationInWindow, from: nil))
     }
 
+    /// 指を離した後の流れ(慣性のスクロール)を弱める倍率。1 なら macOS のまま
+    nonisolated(unsafe) static var momentumScale: Double = 0.35
+    /// 帯のダブルクリックで広げないとき(設定・拡大表示を開いている間)
+    var blockTitlebarZoom: () -> Bool = { false }
+    /// 慣性を弱めるか(画像の拡大表示を開いている間は macOS のまま)
+    var dampMomentum: () -> Bool = { true }
+
+    /// 慣性のスクロールの移動量だけを momentumScale 倍にした写し。慣性でなければ nil
+    static func dampedMomentum(_ event: NSEvent, scale: Double = momentumScale) -> NSEvent? {
+        guard event.type == .scrollWheel, !event.momentumPhase.isEmpty, scale < 1, let cg = event.cgEvent?.copy() else { return nil }
+        for axis in [(CGEventField.scrollWheelEventPointDeltaAxis1, CGEventField.scrollWheelEventFixedPtDeltaAxis1, CGEventField.scrollWheelEventDeltaAxis1),
+                     (.scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2, .scrollWheelEventDeltaAxis2)] {
+            cg.setDoubleValueField(axis.1, value: cg.getDoubleValueField(axis.1) * scale)
+            cg.setIntegerValueField(axis.0, value: Int64((Double(cg.getIntegerValueField(axis.0)) * scale).rounded()))
+            // 行の量を書き換えると点の量が作り直されて二重に縮むので、トラックパッドなど連続のときは触らない
+            if cg.getIntegerValueField(.scrollWheelEventIsContinuous) == 0 {
+                cg.setIntegerValueField(axis.2, value: Int64((Double(cg.getIntegerValueField(axis.2)) * scale).rounded()))
+            }
+        }
+        return NSEvent(cgEvent: cg)
+    }
+
+    /// 上の帯のダブルクリックで、システム設定(デスクトップと Dock の「タイトルバーをダブルクリックして」)のとおりにする。
+    /// 帯の中身は SwiftUI が覆っているので、ふつうの窓のように窓が受けてくれない。ボタン・欄の上は除く
+    func titlebarDoubleClickAction(at locationInWindow: NSPoint) -> TitlebarAction? {
+        guard let content = contentView, let parent = content.superview else { return nil }
+        let p = content.convert(locationInWindow, from: nil)
+        let top = CGPoint(x: p.x, y: content.isFlipped ? p.y : content.bounds.height - p.y)
+        guard top.y >= 0, top.y < bandHeight, top.x >= 0, top.x <= content.bounds.width else { return nil }
+        // 信号機
+        for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            if let btn = standardWindowButton(b), btn.convert(btn.bounds, to: nil).insetBy(dx: -4, dy: -4).contains(locationInWindow) { return nil }
+        }
+        // 入力欄の上
+        if passThrough().contains(where: { $0.contains(top) }) { return nil }
+        // 帯の中に置いた押せる部品(左上のモデルのボタンなど。titlebarControl() で場所を知らせている)の上
+        if TitlebarControls.frames.values.contains(where: { $0.insetBy(dx: -2, dy: -2).contains(top) }) { return nil }
+        if let hit = content.hitTest(parent.convert(locationInWindow, from: nil)), Self.isTextArea(hit) { return nil }
+        // 設定・拡大表示を開いている間は広げない(その上のボタンを押すダブルクリックを取らない)
+        guard !blockTitlebarZoom() else { return nil }
+        return Self.titlebarActionSetting()
+    }
+
+    enum TitlebarAction: Equatable { case zoom, minimize, none }
+
+    static func titlebarActionSetting(_ d: UserDefaults = .standard) -> TitlebarAction {
+        let g = d.persistentDomain(forName: UserDefaults.globalDomain) ?? [:]
+        switch g["AppleActionOnDoubleClick"] as? String {
+        case "Minimize"?: return .minimize
+        case "None"?: return .none
+        case "Maximize"?, "Fill"?, "Zoom"?: return .zoom
+        default:
+            return (g["AppleMiniaturizeOnDoubleClick"] as? Bool) == true ? .minimize : .zoom
+        }
+    }
+
+    /// 試し用: その点の読み上げの種類
+    func debugRole(at locationInWindow: NSPoint) -> String {
+        guard let content = contentView else { return "-" }
+        let el = content.accessibilityHitTest(convertPoint(toScreen: locationInWindow))
+        let role = (el as? NSAccessibilityProtocol)?.accessibilityRole()?.rawValue ?? "nil"
+        return "\(role) \(el.map { String(describing: type(of: $0)) } ?? "nil")"
+    }
+
+    static func isControl(_ el: Any) -> Bool {
+        var role: NSAccessibility.Role?
+        if let a = el as? NSAccessibilityProtocol { role = a.accessibilityRole() }
+        if role == nil, let o = el as? NSObject, o.accessibilityAttributeNames().contains(.role) {
+            role = (o.accessibilityAttributeValue(.role) as? String).map { NSAccessibility.Role(rawValue: $0) }
+        }
+        guard let role else { return false }
+        let controls: Set<NSAccessibility.Role> = [.button, .popUpButton, .menuButton, .textField, .textArea, .checkBox, .radioButton,
+                                                    .slider, .link, .comboBox, .incrementor, .disclosureTriangle, .radioGroup, .tabGroup]
+        return controls.contains(role)
+    }
+
+    /// 試し用: ダブルクリックで実際に窓を動かさず、決めた動きをここに残す
+    nonisolated(unsafe) static var testTitlebarActions: [TitlebarAction]?
+
+    private func performTitlebar(_ action: TitlebarAction) {
+        if Self.testTitlebarActions != nil { Self.testTitlebarActions?.append(action); return }
+        switch action {
+        case .zoom: zoom(nil)
+        case .minimize: miniaturize(nil)
+        case .none: break
+        }
+    }
+
     override func sendEvent(_ event: NSEvent) {
         switch event.type {
+        case .scrollWheel:
+            if dampMomentum(), let damped = Self.dampedMomentum(event) { super.sendEvent(damped); return }
+        case .leftMouseDown where event.clickCount == 2 && redirectTarget(at: event.locationInWindow) == nil:
+            if let action = titlebarDoubleClickAction(at: event.locationInWindow) {
+                performTitlebar(action)
+                return
+            }
+            super.sendEvent(event)
+            return
         case .leftMouseDown:
             // 帯が横取りするのは書く面と下敷きだけ(SwiftUI のボタンは帯の中でもそのまま押せる)
             if let target = redirectTarget(at: event.locationInWindow), Self.isTextArea(target) {
@@ -118,5 +215,22 @@ final class MainWindow: NSWindow {
         w.acceptsMouseMovedEvents = true
         w.contentView = content
         return w
+    }
+}
+
+
+/// 上の帯に置いた押せる部品の場所(中身の左上を原点)。帯のダブルクリックで窓を広げるとき、この上は除く
+@MainActor
+enum TitlebarControls {
+    static var frames: [String: CGRect] = [:]
+}
+
+extension View {
+    /// 上の帯に置いた押せる部品に付ける(その上のダブルクリックで窓を広げない)
+    func titlebarControl(_ id: String) -> some View {
+        onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { f in
+            MainActor.assumeIsolated { TitlebarControls.frames[id] = f }
+        }
+        .onDisappear { MainActor.assumeIsolated { TitlebarControls.frames[id] = nil } }
     }
 }

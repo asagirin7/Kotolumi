@@ -40,6 +40,37 @@ final class AppModel: ObservableObject {
     /// セットアップの窓を出す(true なら許可の手順だけ)。AppDelegate が入れる
     var requestSetup: ((Bool) -> Void)?
     @Published var showingSettings = false
+    /// 画像の拡大表示(開いていれば中身)
+    @Published var viewer: ImageViewerState?
+    let viewerZoom = ViewerZoom()
+
+    func openViewer(_ entry: HistoryEntry, index: Int, translated: Bool) {
+        withAnimation(.easeOut(duration: 0.18)) { viewer = ImageViewerState(entryID: entry.id, index: index, translated: translated) }
+    }
+
+    func closeViewer() {
+        withAnimation(.easeOut(duration: 0.16)) { viewer = nil }
+    }
+
+    /// 拡大表示に「画像のまま」の訳があり、原文 / 訳 を切り替えられるか
+    var viewerCanToggle: Bool {
+        guard let v = viewer, let e = entries.first(where: { $0.id == v.entryID }) else { return false }
+        return !(e.output(.overlay) ?? "").isEmpty
+    }
+
+    /// 拡大表示の 原文 / 訳 を切り替える(キーの ← → から。切り替えられないときは何もしない)
+    func setViewerTranslated(_ translated: Bool) {
+        guard viewerCanToggle, viewer?.translated != translated else { return }
+        viewer?.translated = translated
+    }
+
+    /// 前後の画像へ(何枚か添えた画像のとき)
+    func moveViewer(by step: Int) {
+        guard let v = viewer, let e = entries.first(where: { $0.id == v.entryID }) else { return }
+        let n = e.imageFiles.count
+        let next = min(max(v.index + step, 0), max(n - 1, 0))
+        if next != v.index { viewer?.index = next }
+    }
     /// 設定を開いたときに見せる所(「モデルを選ぶ…」から開いたらモデルの所までスクロールする)
     enum SettingsFocus { case models }
     @Published var settingsFocus: SettingsFocus?
@@ -84,7 +115,19 @@ final class AppModel: ObservableObject {
     @Published var attachments: [Attachment] = []
     /// 窓に画像を引きずってきている間
     @Published var dropTargeted = false
-    static let maxAttachments = 8
+
+    /// 感謝と Star の案内を出している(StarPrompt.swift)
+    @Published var showingStarPrompt = false
+    /// 新しく訳した件のうち、まだ訳が出ていないもの(最初に訳が出たら 1 回に数える)
+    var countPending: Set<UUID> = []
+    /// 案内を出せるか(窓が出ていて一番前にある)。AppDelegate が入れる。見本・試しでは常に出せる
+    var starPromptPresentable: () -> Bool = { true }
+    /// 案内を出すまでの待ち・出せなかったときの見直し
+    var starPromptTimer: Timer?
+    /// 試し用: Star のボタンで開いた URL をここに残す(nil なら本当に開く)
+    var openedURLs: [URL]?
+    /// 試し用: 本物の CLI の代わりに使う翻訳
+    var translatorOverride: ((String) throws -> Translator)?
 
     private var tasks: [UUID: [TranslationMode: Task<Void, Never>]] = [:]
     private var purgeTimer: Timer?
@@ -121,7 +164,18 @@ final class AppModel: ObservableObject {
             entries = store.load(retention: settings.historyRetention)
             selectedID = entries.first?.id
         }
+        seedTranslationCount()
     }
+
+    /// その履歴のタブの並び。画像なら設定の既定が左端で、残りは 文字だけ → 画像のまま → やさしく の順
+    func tabs(for entry: HistoryEntry) -> [TranslationMode] {
+        guard entry.isImage else { return TranslationMode.textOrder }
+        let first = settings.imageDefaultMode
+        return [first] + TranslationMode.imageOrder.filter { $0 != first }
+    }
+
+    /// 最初に訳すタブ(並びの左端)
+    func firstTab(for entry: HistoryEntry) -> TranslationMode { tabs(for: entry)[0] }
 
     var selectedEntry: HistoryEntry? {
         guard let id = selectedID else { return nil }
@@ -192,6 +246,10 @@ final class AppModel: ObservableObject {
         selectedID = id
         editingFollowUpID = nil
         sourceExpanded = false
+        // その履歴に無いタブ・まだ訳していないタブを見ていたら、左端のタブに戻す
+        if let e = selectedEntry, !tabs(for: e).contains(tab) || ((e.output(tab) ?? "").isEmpty && !isRunning(id, tab)) {
+            tab = firstTab(for: e)
+        }
     }
 
     /// 履歴の列に並べる順(ピン留めが上)
@@ -281,11 +339,12 @@ final class AppModel: ObservableObject {
         var entry = HistoryEntry(id: id, sourceText: note.trimmingCharacters(in: .whitespacesAndNewlines), sourceLanguage: nil,
                                  targetLanguage: settings.targetCode, model: model.id, imageFiles: names)
         entry.imageHash = hash
+        countPending.insert(entry.id)
         entries.insert(entry, at: 0)
         selectedID = entry.id
         sourceExpanded = false
-        tab = .literal
-        run(entry, modes: [.literal])
+        tab = firstTab(for: entry)
+        run(entry, modes: [tab])
         persist()
         return entry.id
     }
@@ -336,25 +395,25 @@ final class AppModel: ObservableObject {
 
     private lazy var attachDir = FileManager.default.temporaryDirectory.appendingPathComponent("Kotolumi-attach", isDirectory: true)
 
-    /// 画像ファイルを入力欄に添える(縮めて一時フォルダに写す)。添えられた数を返す
+    /// 画像ファイルを入力欄に添える(縮めて一時フォルダに写す)。添えるのは 1 枚だけ:
+    /// 何枚か渡されたら読めた最後の 1 枚、すでに添えていればそれと差し替える。添えられた数(0 か 1)を返す
     @discardableResult
     func addAttachments(_ urls: [URL]) -> Int {
-        var added = 0
-        for url in urls {
-            guard attachments.count < Self.maxAttachments else {
-                notice = L("画像は \(Self.maxAttachments) 枚まで添えられます")
-                break
-            }
+        for url in urls.reversed() {
             let dest = attachDir.appendingPathComponent("\(UUID().uuidString).jpg")
             guard Self.writeDownscaled(from: url, to: dest, maxPixel: 1600), let thumb = NSImage(contentsOf: dest) else {
-                notice = L("画像を読めませんでした: \(url.lastPathComponent)")
+                try? FileManager.default.removeItem(at: dest)
                 continue
             }
-            attachments.append(Attachment(url: dest, thumbnail: thumb))
-            added += 1
+            // 1 回の代入で差し替える(空になる瞬間を作らない。欄の高さがバタつかない)
+            let old = attachments
+            attachments = [Attachment(url: dest, thumbnail: thumb)]
+            for a in old { try? FileManager.default.removeItem(at: a.url) }
+            focusInputTick += 1
+            return 1
         }
-        if added > 0 { focusInputTick += 1 }
-        return added
+        if let last = urls.last { notice = L("画像を読めませんでした: \(last.lastPathComponent)") }
+        return 0
     }
 
     /// 貼り付け・ドロップの中身に画像があれば添える。画像として扱ったら true(文字の貼り付けはしない)
@@ -371,31 +430,41 @@ final class AppModel: ObservableObject {
         attachments.remove(at: i)
     }
 
-    /// 窓に落とされたもの。画像のファイル・画像のデータを添える
+    /// 窓に落とされたもの。画像のファイル・画像のデータを添える。何枚か落とされたら最後の 1 枚だけ
     func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         let usable = providers.filter {
             $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) || $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
         }
         guard !usable.isEmpty else { return false }
         let scratch = attachDir
-        for p in usable {
+        // 読み込みは別々に終わるので、落とした順に並べてから 1 回だけ添える(終わった順で決まらないように)
+        let box = DropCollector(count: usable.count)
+        let group = DispatchGroup()
+        for (k, p) in usable.enumerated() {
+            group.enter()
             if p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                _ = p.loadObject(ofClass: URL.self) { [weak self] url, _ in
+                _ = p.loadObject(ofClass: URL.self) { url, _ in
+                    defer { group.leave() }
                     guard let url, PasteboardImages.isImageFile(url) else { return }
-                    Task { @MainActor in self?.addAttachments([url]) }
+                    box.set(k, url)
                 }
             } else {
-                p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { [weak self] data, _ in
+                p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                    defer { group.leave() }
                     guard let data, !data.isEmpty else { return }
                     try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
                     let tmp = scratch.appendingPathComponent("dropped-\(UUID().uuidString)")
                     guard (try? data.write(to: tmp)) != nil else { return }
-                    Task { @MainActor in
-                        self?.addAttachments([tmp])
-                        try? FileManager.default.removeItem(at: tmp)
-                    }
+                    box.set(k, tmp, temporary: true)
                 }
             }
+        }
+        group.notify(queue: .main) { [weak self] in
+            let (urls, temps) = box.result()
+            MainActor.assumeIsolated {
+                if !urls.isEmpty { self?.addAttachments(urls) }
+            }
+            for t in temps { try? FileManager.default.removeItem(at: t) }
         }
         return true
     }
@@ -404,7 +473,7 @@ final class AppModel: ObservableObject {
     func pickAttachments() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = true
+        panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.prompt = L("添える")
         let done: (NSApplication.ModalResponse) -> Void = { [weak self] resp in
@@ -432,6 +501,7 @@ final class AppModel: ObservableObject {
             return same.id
         }
         let entry = HistoryEntry(sourceText: text, sourceLanguage: source?.code, targetLanguage: target.code, model: settings.modelID)
+        countPending.insert(entry.id)
         entries.insert(entry, at: 0)
         selectedID = entry.id
         sourceExpanded = false
@@ -451,9 +521,10 @@ final class AppModel: ObservableObject {
         selectedID = id
         editingFollowUpID = nil
         sourceExpanded = false
-        tab = .literal
-        if (entry.output(.literal) ?? "").isEmpty, !isRunning(id, .literal) {
-            run(entry, modes: [.literal])
+        let first = firstTab(for: entry)
+        tab = first
+        if (entry.output(first) ?? "").isEmpty, !isRunning(id, first) {
+            run(entry, modes: [first])
         }
         persist()
     }
@@ -471,18 +542,20 @@ final class AppModel: ObservableObject {
         entries[i].followUps = []
         editingFollowUpID = nil
         followUpInput = ""
-        // いま見ているタブだけ訳し直す(わかりやすく は押されたときだけ)
-        run(entries[i], modes: tab == .plain ? [.literal, .plain] : [.literal])
+        // 左端のタブと、いま見ているタブだけ訳し直す(ほかは押されたときに)
+        let first = firstTab(for: entries[i])
+        let current = tabs(for: entries[i]).contains(tab) ? tab : first
+        run(entries[i], modes: current == first ? [first] : [first, current])
         persist()
     }
 
-    /// タブを切り替える。わかりやすく は、まだ無ければここで初めて訳す(一度作ったら履歴に残る)
+    /// タブを切り替える。まだ訳していないタブ(やさしく・画像のまま など)は、ここで初めて訳す(一度作ったら履歴に残る)
     func selectTab(_ mode: TranslationMode) {
         tab = mode
-        guard mode == .plain, let entry = selectedEntry, entry.output(.plain) == nil else { return }
-        switch state(entry.id, .plain)?.phase {
+        guard let entry = selectedEntry, (entry.output(mode) ?? "").isEmpty else { return }
+        switch state(entry.id, mode)?.phase {
         case .waiting?, .streaming?: return
-        default: run(entry, modes: [.plain])
+        default: run(entry, modes: [mode])
         }
     }
 
@@ -510,6 +583,10 @@ final class AppModel: ObservableObject {
         }
         let source = entry.sourceLanguage.map(Language.named)
         for mode in modes {
+            if mode == .overlay {
+                runOverlay(entry, translator: translator)
+                continue
+            }
             let request = TranslationRequest(text: entry.sourceText, source: source, target: .named(entry.targetLanguage), mode: mode, model: entry.model,
                                              imagePaths: imageURLs(entry).map(\.path), fallback: entry.isImage ? settings.fallback : nil)
             states[entry.id, default: [:]][mode] = ModeState()
@@ -528,6 +605,52 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 画像のまま: 文字認識(裏で)→ 行をまとめて訳す(画像は渡さない)→ 行の訳を JSON で履歴に置く。描くのは画面に出すとき
+    private func runOverlay(_ entry: HistoryEntry, translator: Translator) {
+        let id = entry.id
+        let urls = imageURLs(entry)
+        let target = Language.named(entry.targetLanguage)
+        let model = entry.model
+        let fallback = settings.fallback
+        states[id, default: [:]][.overlay] = ModeState()
+        tasks[id, default: [:]][.overlay] = Task { [weak self] in
+            let analyzed: ImageOverlayData = await Task.detached(priority: .userInitiated) {
+                ImageOverlayData(images: urls.enumerated().compactMap { ImageOverlay.analyze(url: $0.element, imageIndex: $0.offset) })
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            if analyzed.isEmpty {
+                self.fail(TranslatorError.failed(L("画像に文字が見つかりませんでした")), id: id, mode: .overlay)
+                return
+            }
+            let request = TranslationRequest(text: analyzed.promptPayload(), source: nil, target: target, mode: .overlay, model: model, fallback: fallback)
+            var response = ""
+            do {
+                for try await event in translator.translate(request) {
+                    guard !Task.isCancelled else { return }
+                    switch event {
+                    case .delta(let s):
+                        response += s
+                        if var st = self.states[id]?[.overlay], st.firstTokenAfter == nil {
+                            st.firstTokenAfter = Date().timeIntervalSince(st.startedAt)
+                            self.states[id, default: [:]][.overlay] = st
+                        }
+                    case .completed(let s):
+                        response = s
+                    }
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.fail(error, id: id, mode: .overlay)
+                return
+            }
+            guard let done = analyzed.applying(response: response) else {
+                self.fail(TranslatorError.failed(L("訳を画像に描けませんでした(モデルの返事を読めませんでした)")), id: id, mode: .overlay)
+                return
+            }
+            self.apply(.completed(done.encoded()), id: id, mode: .overlay)
+        }
+    }
+
     private func apply(_ event: TranslationEvent, id: UUID, mode: TranslationMode) {
         guard let i = entries.firstIndex(where: { $0.id == id }) else { return }
         var st = states[id]?[mode] ?? ModeState()
@@ -541,6 +664,9 @@ final class AppModel: ObservableObject {
             st.elapsed = Date().timeIntervalSince(st.startedAt)
             entries[i].outputs[mode.rawValue] = s
             persist()
+            states[id, default: [:]][mode] = st
+            translationCompleted(id)
+            return
         }
         states[id, default: [:]][mode] = st
     }
@@ -552,6 +678,7 @@ final class AppModel: ObservableObject {
     }
 
     private func makeTranslator(for modelID: String) throws -> Translator {
+        if let translatorOverride { return try translatorOverride(modelID) }
         let choice = settings.localModels.first { $0.choiceID == modelID }?.choice ?? ModelChoice.find(modelID)
         if choice.isLocal {
             guard let local = choice.local else {
@@ -880,5 +1007,22 @@ final class AppModel: ObservableObject {
 
     func shutdown() {
         mlxServer?.stop()
+    }
+}
+
+/// ドロップの読み込み結果を落とした順に集める(読み込みは別々のスレッドで終わる)
+private final class DropCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var found: [URL?]
+    private var temporary: [URL] = []
+    init(count: Int) { found = Array(repeating: nil, count: count) }
+    func set(_ k: Int, _ url: URL, temporary isTemp: Bool = false) {
+        lock.lock(); defer { lock.unlock() }
+        found[k] = url
+        if isTemp { temporary.append(url) }
+    }
+    func result() -> ([URL], [URL]) {
+        lock.lock(); defer { lock.unlock() }
+        return (found.compactMap { $0 }, temporary)
     }
 }

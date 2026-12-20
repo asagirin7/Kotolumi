@@ -154,6 +154,12 @@ struct SettingsView: View {
                                  })
                     }
                 }
+                RowDivider()
+                SettingsRow(title: L("画像の翻訳で最初に出す形"), detail: L("画像を訳したとき、まずこの形で訳して左端のタブに置きます。ほかのタブは押したときに訳します")) {
+                    PillMenu(label: settings.imageDefaultMode.title(isImage: true), items: TranslationMode.imageOrder.map { m in
+                        .item(m.title(isImage: true), id: m.rawValue, checked: m == settings.imageDefaultMode) { settings.imageDefaultMode = m }
+                    }, previewKey: "settingsImageMode")
+                }
             }
 
             SectionTitle(L("モデル"))

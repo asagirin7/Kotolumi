@@ -106,6 +106,12 @@ final class AppSettings: ObservableObject {
     @Published var modelID: String { didSet { defaults.set(modelID, forKey: "modelID") } }
     /// 選んだモデルが画像を読めないときに使うモデル(空なら自動)
     @Published var imageModelID: String { didSet { defaults.set(imageModelID, forKey: "imageModelID") } }
+    /// 画像を訳したときに最初に出すタブ(左端に並ぶ)。文字だけ / 画像のまま / やさしく
+    @Published var imageDefaultModeRaw: String { didSet { defaults.set(imageDefaultModeRaw, forKey: "imageDefaultMode") } }
+    var imageDefaultMode: TranslationMode {
+        get { TranslationMode(rawValue: imageDefaultModeRaw).flatMap { TranslationMode.imageOrder.contains($0) ? $0 : nil } ?? .literal }
+        set { imageDefaultModeRaw = newValue.rawValue }
+    }
     /// モデルをまだ一度も選んでいない(初めて起動したとき。使える CLI に合わせて既定を決める)
     let modelIDWasStored: Bool
     @Published var claudePath: String { didSet { defaults.set(claudePath, forKey: "claudePath") } }
@@ -167,6 +173,24 @@ final class AppSettings: ObservableObject {
         get { defaults.object(forKey: "setupStep") as? Int }
         set { if let newValue { defaults.set(newValue, forKey: "setupStep") } else { defaults.removeObject(forKey: "setupStep") } }
     }
+    // MARK: 感謝と Star の案内(累計 5 回訳したら一生に 1 回だけ)
+
+    /// 訳せた回数(新しく訳した 1 件 = 1 回。セットアップの試しは数えない)。nil はまだ数え始めていない
+    var translationCount: Int? {
+        get { defaults.object(forKey: "translationCount") as? Int }
+        set { if let newValue { defaults.set(newValue, forKey: "translationCount") } else { defaults.removeObject(forKey: "translationCount") } }
+    }
+    /// 案内を出した(閉じても Star しても、二度と出さない)
+    var starPromptShown: Bool {
+        get { defaults.bool(forKey: "starPromptShown") }
+        set { defaults.set(newValue, forKey: "starPromptShown") }
+    }
+    /// 5 回に届いたが、まだ出せていない(窓をしまっていた・訳している最中など)。次に出せるときに出す
+    var starPromptDue: Bool {
+        get { defaults.bool(forKey: "starPromptDue") }
+        set { defaults.set(newValue, forKey: "starPromptDue") }
+    }
+
     /// Dock にアイコンを出す(既定はオフ。セットアップの間はいつも出す)
     @Published var showInDock: Bool { didSet { defaults.set(showInDock, forKey: "showInDock") } }
 
@@ -226,6 +250,7 @@ final class AppSettings: ObservableObject {
         modelID = defaults.string(forKey: "modelID") ?? ModelChoice.defaultID
         modelIDWasStored = defaults.string(forKey: "modelID") != nil
         imageModelID = defaults.string(forKey: "imageModelID") ?? ""
+        imageDefaultModeRaw = defaults.string(forKey: "imageDefaultMode") ?? TranslationMode.literal.rawValue
         claudePath = defaults.string(forKey: "claudePath") ?? ""
         mlxServerPath = defaults.string(forKey: "mlxServerPath") ?? MLXServer.defaultExecutable
         localModels = defaults.data(forKey: "localModels").flatMap { try? JSONDecoder().decode([LocalModel].self, from: $0) } ?? []

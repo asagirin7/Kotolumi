@@ -431,6 +431,8 @@ final class SetupFlow: ObservableObject {
 
     private func watchTry(_ id: UUID) {
         guard let model else { return }
+        // 試しの訳は、感謝と Star の案内の回数に数えない
+        model.excludeFromUsageCount(id)
         tryID = id
         tryState = .running("")
         trySink = model.$entries.combineLatest(model.$states)

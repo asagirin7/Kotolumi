@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 import UniformTypeIdentifiers
 import TranslateCore
 
@@ -433,7 +434,7 @@ enum PreviewRenderer {
     }
 
     /// 画像翻訳の見本の画像(英語の文を描いた PNG を Retina の 2 倍で撮ったもの)
-    private static func makeSampleImage(in dir: URL, tall: Bool, wide: Bool = false) -> String? {
+    static func makeSampleImage(in dir: URL, tall: Bool, wide: Bool = false) -> String? {
         let width: CGFloat = wide ? 900 : tall ? 560 : 380
         let body = wide
             ? ["This update makes builds faster and error messages easier to read. Try it from Settings, or read the release notes for details."]
@@ -1128,6 +1129,13 @@ enum PreviewRenderer {
         win.orderOut(nil)
     }
 
+    /// 描き直しとレイアウトを済ませる(入力欄の枠の位置が model に入るまで)
+    private static func settleLayout(_ host: NSView) {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    }
+
     private static func findScroll(_ v: NSView) -> GrowingScrollView? {
         if let g = v as? GrowingScrollView { return g }
         for c in v.subviews { if let g = findScroll(c) { return g } }
@@ -1162,15 +1170,16 @@ enum PreviewRenderer {
             let pb = NSPasteboard(name: NSPasteboard.Name("qt-test-\(UUID().uuidString)"))
             pb.clearContents()
             fill(pb)
-            let before = model.attachments.count
+            let beforeID = model.attachments.first?.id
             // ⌘V を押せるか(「ペースト」が押せる = 文字として貼れるか、画像を添えられる)
             let asText = tv.canPasteAsText(from: pb), asImage = tv.canPasteImages(from: pb)
             let took = tv.handlePaste(from: pb)
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-            let added = model.attachments.count - before
-            let ok = took == expectImage && (expectImage ? added >= 1 : added == 0)
+            // 画像は 1 枚だけ。新しく添えたら差し替わる
+            let replaced = model.attachments.first?.id != beforeID
+            let ok = took == expectImage && model.attachments.count <= 1 && (expectImage ? replaced && model.attachments.count == 1 : !replaced)
             let pastable = asText || asImage
-            out.append("\(ok && pastable ? "OK" : "NG") \(label): ⌘V を押せる=\(pastable)(文字として=\(asText)・画像として=\(asImage)) 画像として扱った=\(took) 添えた枚数 +\(added)(期待: \(expectImage ? "画像" : "文字のまま"))")
+            out.append("\(ok && pastable ? "OK" : "NG") \(label): ⌘V を押せる=\(pastable)(文字として=\(asText)・画像として=\(asImage)) 画像として扱った=\(took) 差し替わった=\(replaced) 枚数 \(model.attachments.count)(期待: \(expectImage ? "画像 1 枚" : "文字のまま"))")
             pb.releaseGlobally()
         }
         let pngData = (try? Data(contentsOf: smallURL)).flatMap { NSImage(data: $0)?.tiffRepresentation }.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) } ?? Data()
@@ -1190,18 +1199,40 @@ enum PreviewRenderer {
         let txt = dir.appendingPathComponent("note.txt")
         try? "x".write(to: txt, atomically: true, encoding: .utf8)
         check("画像でないファイル", expectImage: false) { $0.writeObjects([txt as NSURL]) }
-        // ドロップ(窓に落としたときの中身)
-        let before = model.attachments.count
+        // 何枚かのファイルを一度に貼る(Finder で 2 つ選んでコピー)→ 最後の 1 枚
+        check("Finder でコピーした画像ファイル 2 つ", expectImage: true) { $0.writeObjects([smallURL as NSURL, tallURL as NSURL]) }
+        // どちらの画像か: 縦横の比で見分ける(縮めても比は変わらない)
+        func ratio(_ size: CGSize) -> CGFloat { size.height / max(size.width, 1) }
+        let tallRatio = ratio(NSImage(contentsOf: tallURL)?.size ?? .zero), smallRatio = ratio(NSImage(contentsOf: smallURL)?.size ?? .zero)
+        func isTall(_ a: Attachment?) -> Bool {
+            guard let a else { return false }
+            let r = ratio(a.thumbnail.size)
+            return abs(r - tallRatio) < abs(r - smallRatio)
+        }
+        out.append("\(isTall(model.attachments.first) ? "OK" : "NG") 2 つ貼ったら最後(tall)の 1 枚: tall=\(isTall(model.attachments.first))(比 \(String(format: "%.2f", ratio(model.attachments.first?.thumbnail.size ?? .zero))) / tall \(String(format: "%.2f", tallRatio))・small \(String(format: "%.2f", smallRatio)))")
+        // 差し替え: 欄の高さ・幅が変わらず、途中で空にならず、前の一時ファイルが消える
+        settleLayout(host)
+        let frameBefore = model.inputBoxFrame
+        let oldURL = model.attachments.first?.url
+        var counts: [Int] = []
+        let sub = model.$attachments.sink { counts.append($0.count) }
+        model.addAttachments([smallURL])
+        settleLayout(host)
+        sub.cancel()
+        let frameAfter = model.inputBoxFrame
+        let oldGone = oldURL.map { !FileManager.default.fileExists(atPath: $0.path) } ?? false
+        out.append("\(frameBefore.size == frameAfter.size && !counts.dropFirst().contains(0) && model.attachments.count == 1 && oldGone ? "OK" : "NG") 差し替え: 欄 \(Int(frameBefore.width))x\(Int(frameBefore.height)) → \(Int(frameAfter.width))x\(Int(frameAfter.height))・枚数の移り \(counts)・前の一時ファイルは消えた=\(oldGone)")
+        // ドロップ(窓に落としたときの中身)。2 つ落としたら最後(画像のデータ = small)の 1 枚
         let providers = [NSItemProvider(contentsOf: tallURL)!, NSItemProvider(item: pngData as NSData, typeIdentifier: UTType.png.identifier)]
         let accepted = model.handleDrop(providers)
         RunLoop.main.run(until: Date().addingTimeInterval(1.0))
-        out.append("\(accepted && model.attachments.count - before == 2 ? "OK" : "NG") ドロップ(ファイル 1 + 画像のデータ 1): 受けた=\(accepted) 添えた枚数 +\(model.attachments.count - before)")
+        out.append("\(accepted && model.attachments.count == 1 && !isTall(model.attachments.first) ? "OK" : "NG") ドロップ(ファイル 1 + 画像のデータ 1): 受けた=\(accepted) 枚数 \(model.attachments.count)・最後の 1 枚(small)=\(!isTall(model.attachments.first))")
         // 外す
-        let n = model.attachments.count
         let removedURL = model.attachments[0].url
         model.removeAttachment(model.attachments[0].id)
-        out.append("\(model.attachments.count == n - 1 && !FileManager.default.fileExists(atPath: removedURL.path) ? "OK" : "NG") × で外す: \(n) → \(model.attachments.count) 枚、一時ファイルも消えた=\(!FileManager.default.fileExists(atPath: removedURL.path))")
-        while model.attachments.count > 2 { model.removeAttachment(model.attachments.last!.id) }
+        settleLayout(host)
+        out.append("\(model.attachments.isEmpty && !FileManager.default.fileExists(atPath: removedURL.path) ? "OK" : "NG") × で外す: 1 → \(model.attachments.count) 枚、一時ファイルも消えた=\(!FileManager.default.fileExists(atPath: removedURL.path))")
+        model.addAttachments([tallURL])
         model.input = "見出しだけでいい"
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
@@ -1212,9 +1243,20 @@ enum PreviewRenderer {
         let staged = model.attachments.map(\.url)
         model.submitInput()
         guard let e = model.entries.first else { out.append("NG 送っても履歴ができない"); return }
-        out.append("\(e.imageFiles.count == 2 && e.sourceText == "見出しだけでいい" && model.attachments.isEmpty && model.input.isEmpty ? "OK" : "NG") 送る: 履歴の画像 \(e.imageFiles.count) 枚・補足「\(e.sourceText)」・モデル \(e.model)・欄は空=\(model.attachments.isEmpty && model.input.isEmpty)・一時ファイルは消えた=\(staged.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })")
+        out.append("\(e.imageFiles.count == 1 && e.sourceText == "見出しだけでいい" && model.attachments.isEmpty && model.input.isEmpty ? "OK" : "NG") 送る: 履歴の画像 \(e.imageFiles.count) 枚・補足「\(e.sourceText)」・モデル \(e.model)・欄は空=\(model.attachments.isEmpty && model.input.isEmpty)・一時ファイルは消えた=\(staged.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })")
         let sizes = e.imageFiles.map { (try? FileManager.default.attributesOfItem(atPath: imgDir.appendingPathComponent($0).path)[.size] as? Int) ?? 0 }
         out.append("  履歴に置いた画像: \(e.imageFiles.joined(separator: ", ")) 大きさ \(sizes.map { "\($0 / 1024)KB" }.joined(separator: ", "))")
+        // 前の版で何枚か添えて訳した履歴も、そのまま表示できる
+        let old = HistoryEntry(sourceText: "", sourceLanguage: "en", targetLanguage: "ja", model: "haiku", outputs: ["literal": "前の版で 2 枚まとめて訳した履歴"], imageFiles: [small, tall])
+        model.entries.insert(old, at: 0)
+        model.selectedID = old.id
+        settleLayout(host)
+        if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("old-multi.png"))
+        }
+        out.append("\(model.imageURLs(old).count == 2 ? "OK" : "NG") 前の版の 2 枚の履歴を開いた(old-multi.png を見る)")
+        model.selectedID = e.id
         if ProcessInfo.processInfo.environment["QT_ATTACH_TRANSLATE"] == "1" {
             // 本物の claude で訳す(Mac の画面のセッションで)
             let start = Date()

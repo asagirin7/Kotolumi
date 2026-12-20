@@ -101,8 +101,8 @@ struct MainView: View {
             DetailView()
         }
         // 設定を開いている間は後ろを押させない(外のクリックは閉じるだけ)
-        .allowsHitTesting(!model.showingSettings)
-        .disabled(model.showingSettings)
+        .allowsHitTesting(!model.showingSettings && model.viewer == nil && !model.showingStarPrompt)
+        .disabled(model.showingSettings || model.viewer != nil || model.showingStarPrompt)
         .background(Theme.window)
         .background(GeometryReader { g in
             Color.clear
@@ -113,6 +113,10 @@ struct MainView: View {
         .ignoresSafeArea()
         // 設定は窓の中の重ね表示(薄い幕+パネル)。標準の sheet は外のクリックを取れないため
         .overlay { SettingsOverlay() }
+        // 画像の拡大表示も窓の中の重ね表示
+        .overlay { ImageViewerOverlay() }
+        // 累計 5 回訳した人への感謝と Star の案内(一生に 1 回)
+        .overlay { StarPromptOverlay() }
         .floatLayer()
     }
 }
@@ -157,10 +161,12 @@ struct SidebarView: View {
                 if swapped {
                     // 左は信号機(約 80pt)の場所
                     ModelMenu()
+                        .titlebarControl("model")
                         .layoutPriority(1)
                         .padding(.leading, 66)
                 } else {
                     TargetMenu()
+                        .titlebarControl("target")
                 }
             }
             .padding(.horizontal, 14)
@@ -247,8 +253,11 @@ struct HistoryRow: View {
     let entry: HistoryEntry
     let selected: Bool
     @State private var hoverState = false
+    /// 右端の操作ボタン(ピン・ゴミ箱)は、乗って 0.2 秒たってから出す(行の色はすぐ変える)
+    @State private var actionsState = false
 
     private var hover: Bool { hoverState || model.previewHoverID == entry.id }
+    private var actionsShown: Bool { actionsState || model.previewHoverID == entry.id }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -271,9 +280,10 @@ struct HistoryRow: View {
             }
             .foregroundStyle(selected ? Theme.text : Theme.text.opacity(0.78))
             .frame(maxWidth: .infinity, alignment: .leading)
-            if hover {
+            if actionsShown {
+                // 吹き出しは短い文だけ(括弧の補足は長くて窓の左で切れていた)
                 RowIconButton(symbol: entry.pinned ? "pin.slash" : "pin",
-                              help: entry.pinned ? L("ピン留めを外す") : L("ピン留めする(残す期間が過ぎても消えない)")) {
+                              help: entry.pinned ? L("ピン留めを外す") : L("ピン留めする")) {
                     model.togglePin(entry.id)
                 }
                 if !entry.pinned {
@@ -284,7 +294,7 @@ struct HistoryRow: View {
             }
         }
         .padding(.leading, 12)
-        .padding(.trailing, hover ? 6 : 12)
+        .padding(.trailing, actionsShown ? 6 : 12)
         .frame(height: 40)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -294,13 +304,17 @@ struct HistoryRow: View {
         .onTapGesture { model.select(entry.id) }
         .pointerStyle(.link)
         .onHover { hoverState = $0 }
+        .delayedHover($actionsState)
     }
 }
 
 /// 履歴の行の右に出す小さなボタン
 struct RowIconButton: View {
     let symbol: String
-    let help: String
+    /// 吹き出しの文(nil なら出さない)
+    let help: String?
+    /// 読み上げの名前(省けば help)
+    var label: String? = nil
     let action: () -> Void
     @State private var hover = false
 
@@ -317,6 +331,7 @@ struct RowIconButton: View {
         .pointerStyle(.link)
         .onHover { hover = $0 }
         .tip(help)
+        .accessibilityLabel(label ?? help ?? "")
     }
 }
 
@@ -412,11 +427,11 @@ struct DetailView: View {
                         SourceCard(entry: entry)
                         StatusLine(entry: entry)
                         // 訳の最初の文字が届くまではカードを出さない(上の行のアイコンの横で動く印を出す)
-                        if !(entry.output(.literal) ?? "").isEmpty || !(entry.output(.plain) ?? "").isEmpty {
+                        if entry.outputs.values.contains(where: { !$0.isEmpty }) {
                             ResultCard(entry: entry)
                                 .transition(.opacity.combined(with: .offset(y: 6)))
-                            // 訳し終えたら、続けて質問できる(どちらのタブでも同じやり取り)
-                            if !model.isRunning(entry.id, .literal) {
+                            // 訳し終えたら、続けて質問できる(どのタブでも同じやり取り)
+                            if !model.isRunning(entry.id, model.firstTab(for: entry)) {
                                 FollowUpThread(entry: entry)
                                     .padding(.top, 12)
                                     .transition(.opacity)
@@ -597,7 +612,7 @@ struct StatusLine: View {
                 .animation(.easeOut(duration: 0.5), value: running)
             switch st?.phase {
             case .waiting?, .streaming?:
-                Text(model.tab == .plain ? L("やさしく書き直しています…") : L("訳しています…"))
+                Text(model.tab == .plain ? L("やさしく書き直しています…") : model.tab == .overlay ? L("画像の文字を訳しています…") : L("訳しています…"))
                     .foregroundStyle(Theme.subtext)
             case .failed(let message)?:
                 Text("訳せませんでした").foregroundStyle(Theme.danger)
@@ -652,7 +667,15 @@ struct ResultCard: View {
 
             let text = entry.output(model.tab) ?? ""
             let phase = model.state(entry.id, model.tab)?.phase
-            if text.isEmpty {
+            if model.tab == .overlay, !text.isEmpty {
+                OverlayImages(entry: entry)
+                    .transition(.opacity)
+                CardActions {
+                    CopyButton(help: L("訳した画像をコピー"), text: { "" }, image: { ImageOverlay.writeTemporaryPNGs(for: entry, urls: model.imageURLs(entry)) },
+                               previewCopied: model.previewCopied)
+                    HintIconButton(symbol: "arrow.clockwise", hint: L("訳し直す")) { model.retranslate(entry.id) }
+                }
+            } else if text.isEmpty {
                 // 訳している間は中身を出さない(タブの横と上の行で動く印を出す)
                 if case .failed(let m)? = phase {
                     Text(m).foregroundStyle(Theme.danger).font(.system(size: 14))
@@ -686,7 +709,7 @@ struct TabSwitcher: View {
 
     var body: some View {
         HStack(spacing: 32) {
-            ForEach(TranslationMode.allCases) { mode in
+            ForEach(model.tabs(for: entry)) { mode in
                 TabLabel(mode: mode, entry: entry, ns: ns)
             }
         }
@@ -726,11 +749,11 @@ private struct TabLabel: View {
         } label: {
             VStack(spacing: TabMorph.gap) {
                 // 幅は太字のときの幅で取っておく(選んで太くなっても、となりのタブを押し動かさない)
-                Text(mode.title)
+                Text(mode.title(isImage: entry.isImage))
                     .font(.system(size: 14.5, weight: .semibold))
                     .hidden()
                     .overlay {
-                        Text(mode.title)
+                        Text(mode.title(isImage: entry.isImage))
                             .font(.system(size: 14.5, weight: selected ? .semibold : .medium))
                             .foregroundStyle(selected ? Theme.text : Theme.subtext)
                             .fixedSize()
@@ -1156,6 +1179,8 @@ struct SourceImage: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             // 画像の端が背景に溶けないよう細い枠
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.stroke.opacity(1.4), lineWidth: 1))
+                            // 右上の「拡大」のボタン。たたんでいないときは画像のクリックでも拡大表示
+                            .zoomableThumbnail(clickToOpen: !collapsed) { model.openViewer(entry, index: i, translated: false) }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -1213,4 +1238,111 @@ struct ExpandButton: View {
         .tip(expanded ? L("たたむ") : L("全文を出す"))
         .accessibilityLabel(expanded ? L("たたむ") : L("全文を出す"))
     }
+}
+
+
+/// 「画像のまま」のタブ: 元の画像の上に訳を描いた画像を、元の大きさ(pt)で並べる。カードより広いときだけ幅に合わせて縮める
+struct OverlayImages: View {
+    @EnvironmentObject var model: AppModel
+    let entry: HistoryEntry
+    @State private var available: CGFloat = 0
+
+    var body: some View {
+        let images = ImageOverlay.images(for: entry, urls: model.imageURLs(entry))
+        VStack(spacing: 0) {
+            Color.clear.frame(maxWidth: .infinity).frame(height: 0)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+            if images.isEmpty {
+                Label("画像が見つかりません", systemImage: "photo").foregroundStyle(Theme.subtext)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(spacing: SourceImage.spacing) {
+                    ForEach(images.indices, id: \.self) { i in
+                        let n = images[i].size
+                        let w = available > 0 ? min(n.width, available) : n.width
+                        let h = n.width > 0 ? n.height * w / n.width : n.height
+                        Image(nsImage: images[i])
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: w, height: h)
+                            .frame(minWidth: 0, maxWidth: w)
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.stroke.opacity(1.4), lineWidth: 1))
+                            .zoomableThumbnail(clickToOpen: true) { model.openViewer(entry, index: i, translated: true) }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+
+/// 乗った・離れたを受けて、乗って delay 秒たってから true を渡す(その前に離れたら渡さない。離れたらすぐ false)
+@MainActor
+final class HoverDelayer {
+    let delay: Double
+    private(set) var shown = false
+    private var timer: Timer?
+    var onChange: (Bool) -> Void = { _ in }
+
+    init(delay: Double) { self.delay = delay }
+
+    func hover(_ inside: Bool) {
+        guard inside else {
+            cancel()
+            if shown { shown = false; HoverDelay.record(false); onChange(false) }
+            return
+        }
+        // 乗ったまま動かしたときの知らせでは待ちを始め直さない
+        guard !shown, timer == nil else { return }
+        // 待ちはメインの run loop の時計で(Task.sleep より遅れが少ない)。メニューを追っている間なども動くよう common モードに置く
+        let t = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.timer = nil
+                self.shown = true
+                HoverDelay.record(true)
+                self.onChange(true)
+            }
+        }
+        t.tolerance = 0.01
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    func cancel() { timer?.invalidate(); timer = nil }
+}
+
+/// ホバーで出す操作ボタン用。中のボタンに乗っても親のホバーは続くので、消えたりチラついたりしない
+struct DelayedHover: ViewModifier {
+    @Binding var shown: Bool
+    var delay: Double
+    @State private var delayer: HoverDelayer?
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { inside in
+                let d = delayer ?? HoverDelayer(delay: delay)
+                if delayer == nil { delayer = d }
+                d.onChange = { shown = $0 }
+                d.hover(inside)
+            }
+            .onDisappear { delayer?.cancel() }
+    }
+}
+
+extension View {
+    /// ホバーで出す操作ボタン用。乗って delay 秒(既定 0.2 秒)たってから shown が true になる
+    func delayedHover(_ shown: Binding<Bool>, delay: Double = HoverDelay.actions) -> some View {
+        modifier(DelayedHover(shown: shown, delay: delay))
+    }
+}
+
+enum HoverDelay {
+    /// 操作ボタンを出すまでの時間
+    static let actions: Double = 0.2
+    /// 開発用: 出した・消した時刻(--hover-test が見る。nil なら記録しない)
+    nonisolated(unsafe) static var log: [(Date, Bool)]?
+    static func record(_ shown: Bool) { log?.append((Date(), shown)) }
 }

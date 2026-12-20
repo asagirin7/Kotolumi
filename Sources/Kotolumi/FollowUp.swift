@@ -74,7 +74,8 @@ struct QuestionBubble: View {
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .contentShape(Rectangle())
-        .onHover { hover = $0 }
+        // 操作ボタンは乗って 0.2 秒たってから出す(履歴の行と同じ)
+        .delayedHover($hover)
     }
 
     /// 書き直す欄(⌘↩ で送り直す。この質問から後は消してやり直す)

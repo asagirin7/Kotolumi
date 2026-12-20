@@ -41,6 +41,30 @@ if let i = arguments.firstIndex(of: "--setup-try-test"), i + 1 < arguments.count
     }
     exit(0)
 }
+if let i = arguments.firstIndex(of: "--overlay-test"), i + 2 < arguments.count {
+    // --overlay-test <出力先> <画像>  画像のまま翻訳を本物の翻訳で通し、タブと設定を PNG に書く(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { OverlayChecks.run(to: URL(fileURLWithPath: arguments[i + 1]), image: URL(fileURLWithPath: arguments[i + 2])) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--viewer-test"), i + 2 < arguments.count {
+    // --viewer-test <出力先> <画像>  拡大表示・上の帯のダブルクリック・慣性のスクロール(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { ViewerChecks.run(to: URL(fileURLWithPath: arguments[i + 1]), image: URL(fileURLWithPath: arguments[i + 2])) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--star-test"), i + 1 < arguments.count {
+    // --star-test <出力先>  訳した回数の数え方と、感謝と Star の案内の見た目(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { StarPromptChecks.run(to: URL(fileURLWithPath: arguments[i + 1])) }
+    exit(0)
+}
+if let i = arguments.firstIndex(of: "--hover-test"), i + 1 < arguments.count {
+    // --hover-test <出力ファイル>  履歴の行の操作ボタンが乗って 0.2 秒後に出るか(窓は画面に出さない)
+    app.setActivationPolicy(.prohibited)
+    MainActor.assumeIsolated { HoverChecks.run(to: arguments[i + 1]) }
+    exit(0)
+}
 if let i = arguments.firstIndex(of: "--readme-art"), i + 2 < arguments.count {
     // --readme-art <出力先> <app-icon.svg>  README の画像(スクショ・サムネ)を書き出して終える
     app.setActivationPolicy(.prohibited)
@@ -255,8 +279,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             // プルダウンの一覧が開いていれば、キーはその一覧が受ける(上下・↩・esc)
             if FloatLayer.anyPopupOpen { return event }
+            // 感謝と Star の案内: esc で閉じる。ほかのキーは後ろの入力欄に届けない
+            if let self, self.model.showingStarPrompt, let w = self.mainWindow, w.isKeyWindow,
+               !event.modifierFlags.contains(.command) {
+                if event.keyCode == 53 { self.model.dismissStarPrompt() }
+                return nil
+            }
             // 何にもフォーカスが無いときに Enter を押したら、上の入力欄に移る
             // 設定を開いているときの esc は設定を閉じる(ショートカットの記録中なら記録だけやめる。記録の側が受ける)
+            // 画像の拡大表示: esc で閉じる、⌘+ ⌘− ⌘0 ⌘1 で倍率、← → で前後の画像
+            if let self, self.model.viewer != nil, let w = self.mainWindow, w.isKeyWindow,
+               let handled = Self.viewerKey(event, model: self.model) {
+                return handled ? nil : event
+            }
             if event.keyCode == 53, let self, self.model.showingSettings, let w = self.mainWindow, w.isKeyWindow {
                 if self.model.recordingShortcut { return event }
                 self.model.closeSettings()
@@ -281,6 +316,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             return event
         }
+    }
+
+    /// 拡大表示のキー。受けたら true、そのまま流すなら false、関係なければ nil
+    static func viewerKey(_ event: NSEvent, model: AppModel) -> Bool? {
+        let mods = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        let chars = event.charactersIgnoringModifiers ?? ""
+        let zoom = model.viewerZoom
+        if event.keyCode == 53 { model.closeViewer(); return true }
+        if mods == .command || mods == [.command, .shift] {
+            switch chars {
+            case "+", "=", ";": zoom.zoomIn(); return true
+            case "-": zoom.zoomOut(); return true
+            case "0": zoom.fit(); return true
+            case "1": zoom.actualSize(); return true
+            default: return false
+            }
+        }
+        if mods.isEmpty {
+            // ← → は 原文 / 訳 の切り替え(画面の切り替えの並びと同じ向き)。訳が無ければ前後の画像へ。
+            // ↑ ↓ は前後の画像(前の版で何枚か添えた履歴のとき)
+            switch event.keyCode {
+            case 123: if model.viewerCanToggle { model.setViewerTranslated(false) } else { model.moveViewer(by: -1) }; return true
+            case 124: if model.viewerCanToggle { model.setViewerTranslated(true) } else { model.moveViewer(by: 1) }; return true
+            case 126: model.moveViewer(by: -1); return true
+            case 125: model.moveViewer(by: 1); return true
+            default: break
+            }
+        }
+        // 拡大表示の後ろの入力欄などにキーを届けない
+        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -536,6 +601,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     .environmentObject(settings)))
             // 上の入力欄は信号機の帯に重なる。帯の中でも押したら欄に届ける
             w.passThrough = { [weak self] in self.map { [$0.model.inputBoxFrame] } ?? [] }
+            // 指を離した後の流れ(慣性)を弱める。画像の拡大表示を開いている間は macOS のまま
+            w.dampMomentum = { [weak self] in self?.model.viewer == nil }
+            w.blockTitlebarZoom = { [weak self] in self.map { $0.model.viewer != nil || $0.model.showingSettings || $0.model.showingStarPrompt } ?? false }
+            // 感謝と Star の案内は、窓が出ていて一番前にあるときだけ出す
+            model.starPromptPresentable = { [weak self] in self?.isMainWindowFrontmost ?? false }
             w.setFrameAutosaveName("KotolumiMain")
             if !w.setFrameUsingName("KotolumiMain") { w.center() }
             mainWindow = w
@@ -549,12 +619,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             model.accessibilityTrusted = SelectionReader.isTrusted
             bringToFront(w)
             dropAutoFocus(w)
+            model.mainWindowShown()
             return
         }
         model.accessibilityTrusted = SelectionReader.isTrusted
         if let w = mainWindow {
             bringToFront(w)
             dropAutoFocus(w)
+            model.mainWindowShown()
         }
     }
 

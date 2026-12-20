@@ -288,6 +288,9 @@
     "%lld": {
       "shouldTranslate": false
     },
+    "%lld / %lld": {
+      "shouldTranslate": false
+    },
     "%lld / %lld 個を表示中": {
       "localizations": {
         "en": {
@@ -819,6 +822,40 @@
         }
       }
     },
+    "GitHub で Star する": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Star on GitHub"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub で Star する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub에서 Star 하기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 上点 Star"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 上給 Star"
+          }
+        }
+      }
+    },
     "Kotolumi": {
       "shouldTranslate": false
     },
@@ -954,6 +991,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "歡迎使用 Kotolumi"
+          }
+        }
+      }
+    },
+    "Kotolumi を気に入っていただけたら、\nGitHub で Star をつけてもらえるとうれしいです。\n開発の励みになります。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you’re enjoying Kotolumi,\na star on GitHub would mean a lot.\nIt keeps development going."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi を気に入っていただけたら、\nGitHub で Star をつけてもらえるとうれしいです。\n開発の励みになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi가 마음에 드셨다면\nGitHub에서 Star를 눌러 주세요.\n개발에 큰 힘이 됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你喜欢 Kotolumi，\n欢迎在 GitHub 上点个 Star。\n这是对开发最大的鼓励。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你喜歡 Kotolumi，\n歡迎在 GitHub 上給個 Star。\n這是對開發最大的鼓勵。"
           }
         }
       }
@@ -6295,40 +6366,6 @@
         }
       }
     },
-    "ピン留めする(残す期間が過ぎても消えない)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pin (kept even after the history period ends)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ピン留めする(残す期間が過ぎても消えない)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "고정(보관 기간이 지나도 삭제되지 않음)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "置顶（超过保留期限也不会删除）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "釘選（超過保留期間也不會刪除）"
-          }
-        }
-      }
-    },
     "ピン留めを外す": {
       "localizations": {
         "en": {
@@ -7772,6 +7809,40 @@
         }
       }
     },
+    "使ってくださり、ありがとうございます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanks for using Kotolumi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使ってくださり、ありがとうございます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotolumi를 사용해 주셔서 감사합니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感谢你使用 Kotolumi"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感謝你使用 Kotolumi"
+          }
+        }
+      }
+    },
     "使わないなら飛ばせます": {
       "localizations": {
         "en": {
@@ -7938,6 +8009,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示全部"
+          }
+        }
+      }
+    },
+    "全体を表示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fit to Window"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全体を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우에 맞추기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适合窗口"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "符合視窗"
           }
         }
       }
@@ -8180,6 +8285,40 @@
         }
       }
     },
+    "前の画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の画像"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 이미지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一张图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一張影像"
+          }
+        }
+      }
+    },
     "動いているサーバーにつなぐ": {
       "localizations": {
         "en": {
@@ -8210,6 +8349,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "連線到正在執行的伺服器"
+          }
+        }
+      }
+    },
+    "原文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원문"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文"
           }
         }
       }
@@ -8380,6 +8553,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷貝原文"
+          }
+        }
+      }
+    },
+    "原文を表示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show original"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원문 보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示原文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示原文"
           }
         }
       }
@@ -8872,6 +9079,40 @@
         }
       }
     },
+    "実際の大きさ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual Size"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実際の大きさ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실제 크기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际大小"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際大小"
+          }
+        }
+      }
+    },
     "履歴から消す": {
       "localizations": {
         "en": {
@@ -9276,6 +9517,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "拒絕"
+          }
+        }
+      }
+    },
+    "拡大": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom In"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡大"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확대"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大"
+          }
+        }
+      }
+    },
+    "拡大して見る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View larger"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡大して見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크게 보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大查看"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大檢視"
           }
         }
       }
@@ -9892,6 +10201,40 @@
         }
       }
     },
+    "次の画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の画像"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 이미지"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一张图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一張影像"
+          }
+        }
+      }
+    },
     "次へ": {
       "localizations": {
         "en": {
@@ -10300,6 +10643,108 @@
         }
       }
     },
+    "画像に文字が見つかりませんでした": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text was found in the image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像に文字が見つかりませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지에서 텍스트를 찾지 못했습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图像中未找到文字"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影像中找不到文字"
+          }
+        }
+      }
+    },
+    "画像のまま": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像のまま"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 그대로"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持影像"
+          }
+        }
+      }
+    },
+    "画像の文字を訳しています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating the text in the image…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像の文字を訳しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지 속 텍스트를 번역하는 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译图像中的文字…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻譯影像中的文字…"
+          }
+        }
+      }
+    },
     "画像の翻訳": {
       "localizations": {
         "en": {
@@ -10334,48 +10779,36 @@
         }
       }
     },
-    "画像は %lld 枚まで添えられます": {
+    "画像の翻訳で最初に出す形": {
       "localizations": {
         "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "You can attach up to %lld image"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "You can attach up to %lld images"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default view for image translations"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "画像は %lld 枚まで添えられます"
+            "value": "画像の翻訳で最初に出す形"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이미지는 최대 %lld장까지 첨부할 수 있습니다"
+            "value": "이미지 번역의 기본 표시 방식"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最多可附加 %lld 张图像"
+            "value": "图像翻译的默认显示方式"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "最多可附加 %lld 張影像"
+            "value": "影像翻譯的預設顯示方式"
           }
         }
       }
@@ -10448,40 +10881,6 @@
         }
       }
     },
-    "画像を切り抜いて翻訳(範囲を選んで撮る)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Capture and translate (select an area of the screen)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画像を切り抜いて翻訳(範囲を選んで撮る)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "캡처해서 번역(화면 영역 선택)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "截取并翻译（选择屏幕区域）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "擷取並翻譯（選擇螢幕範圍）"
-          }
-        }
-      }
-    },
     "画像を切り抜いて翻訳…": {
       "localizations": {
         "en": {
@@ -10516,36 +10915,70 @@
         }
       }
     },
-    "画像を添える(ファイルを選ぶ。貼り付け・ドロップでも添えられます)": {
+    "画像を添える": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attach an image (choose a file, or paste or drop one)"
+            "value": "Attach an image"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "画像を添える(ファイルを選ぶ。貼り付け・ドロップでも添えられます)"
+            "value": "画像を添える"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이미지 첨부(파일 선택. 붙여 넣기나 드롭으로도 첨부 가능)"
+            "value": "이미지 첨부"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "附加图像（选择文件，也可粘贴或拖放）"
+            "value": "附加图像"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "附加影像（選擇檔案，也可貼上或拖放）"
+            "value": "附加影像"
+          }
+        }
+      }
+    },
+    "画像を訳したとき、まずこの形で訳して左端のタブに置きます。ほかのタブは押したときに訳します": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you translate an image, it’s translated this way first and shown in the leftmost tab. Other tabs are translated when you click them."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を訳したとき、まずこの形で訳して左端のタブに置きます。ほかのタブは押したときに訳します"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미지를 번역하면 먼저 이 방식으로 번역해 맨 왼쪽 탭에 표시합니다. 다른 탭은 누를 때 번역합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译图像时，先以此方式翻译并放在最左侧的标签页。其他标签页在点按时翻译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯影像時，會先以此方式翻譯並放在最左邊的標籤頁。其他標籤頁在按下時才翻譯。"
           }
         }
       }
@@ -11362,6 +11795,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "編輯"
+          }
+        }
+      }
+    },
+    "縮小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Out"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮小"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "축소"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩小"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮小"
           }
         }
       }
@@ -12692,6 +13159,40 @@
         }
       }
     },
+    "訳": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訳"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "译文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "譯文"
+          }
+        }
+      }
+    },
     "訳が返ってきませんでした": {
       "localizations": {
         "en": {
@@ -12824,6 +13325,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻譯過的內容會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "訳した画像をコピー": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy translated image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訳した画像をコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역된 이미지 복사"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝翻译后的图像"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝翻譯後的影像"
           }
         }
       }
@@ -13096,6 +13631,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷貝譯文"
+          }
+        }
+      }
+    },
+    "訳を画像に描けませんでした(モデルの返事を読めませんでした)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t draw the translation on the image (couldn’t read the model’s reply)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訳を画像に描けませんでした(モデルの返事を読めませんでした)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역을 이미지에 그리지 못했습니다(모델의 응답을 읽을 수 없음)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将译文绘制到图像上（无法读取模型的回复）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將譯文繪製到影像上（無法讀取模型的回覆）"
+          }
+        }
+      }
+    },
+    "訳を表示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show translation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訳を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번역 보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示译文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示譯文"
           }
         }
       }

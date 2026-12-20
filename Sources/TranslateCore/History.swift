@@ -75,7 +75,10 @@ public struct HistoryEntry: Codable, Identifiable, Equatable, Sendable {
     /// 履歴の列に出す 1 行。画像なら訳の 1 行目
     public var title: String {
         if isImage {
-            let first = (output(.literal) ?? "").split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty }
+            let literal = output(.literal) ?? ""
+            let text = literal.isEmpty ? (ImageOverlayData.decode(output(.overlay))?.translatedText ?? "") : literal
+            // モデルがコードブロックの印(```)で囲んで返すことがあるので、その行は題にしない
+            let first = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty && !$0.hasPrefix("```") }
             return first ?? L("画像の翻訳")
         }
         return sourceText.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? sourceText

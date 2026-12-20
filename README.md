@@ -10,6 +10,7 @@ A Mac app that translates the selected text with a single shortcut, using your o
 - **選んで訳す**: どのアプリでも、文字を選んで `⌃⌥T` を押すと、窓が出て訳します(設定で「`⌘C` を 2 回」にもできます)
 - **そのまま / やさしく**: そのままの訳と、要点をやさしく書き直した訳をタブで切り替えられます
 - **画像を切り抜いて訳す**: `⌃⌥S` で画面の一部を切り抜いて、写っている文字を訳します
+- **画像のまま訳す**: 画像を訳すと、写っている文字を訳文に置き換えた画像で見られます(「文字だけ」の訳とタブで切り替えられます)。画像を押すと拡大して見られます
 - **続けて質問**: 訳の下で、言い回しや意味について続けて質問できます
 - **履歴**: 訳したものは左の列に日付ごとに並びます(残す期間は設定で 1 日・7 日(既定)・30 日・90 日・無期限・残さない から選べます。ピン留めしたものは残ります)
 - **モデルを選べる**: Claude(`claude` CLI)・Codex(`codex` CLI)から選べます。ローカルのモデルは、設定の「モデル」→「ローカルモデルを追加」で自分で登録します(`mlx_lm.server` で動かすモデルか、手元で動いている OpenAI 互換のサーバー)。アプリにモデルは入っていません
@@ -89,6 +90,7 @@ swift test
 - **Select and translate**: in any app, select text and press `⌃⌥T` to open the window with the translation (or set it to “press `⌘C` twice” in Settings)
 - **As is / Plain**: switch between a faithful translation and a plain-language rewrite of the main points
 - **Translate a screen area**: press `⌃⌥S`, drag over part of the screen, and the text in it gets translated
+- **Translate images in place**: an image translation can be shown as the image itself with its text replaced by the translation (switch to "Text only" with the tabs). Click an image to view it larger
 - **Follow-up questions** about wording or meaning, right below the translation
 - **History** in the sidebar, grouped by day (kept for 7 days by default — choose 1, 7, 30 or 90 days, forever, or not at all in Settings; pinned items stay)
 - **Choose the model**: Claude (`claude` CLI) or Codex (`codex` CLI). Local models are added by you in Settings → Models → “Add Local Model”: a model run by `mlx_lm.server`, or an OpenAI-compatible server already running. No model is bundled with the app

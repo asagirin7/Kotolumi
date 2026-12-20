@@ -107,10 +107,10 @@ struct InputBar: View {
     private func trailingButtons(compact: Bool) -> some View {
         HStack(spacing: 10) {
             // ⌘↩ の案内は欄に書かない(送るボタンにマウスを乗せたときの吹き出しで出す)。画像のボタンは送るボタンの隣
-            IconButton(symbol: "paperclip", help: L("画像を添える(ファイルを選ぶ。貼り付け・ドロップでも添えられます)")) {
+            IconButton(symbol: "paperclip", help: L("画像を添える")) {
                 model.pickAttachments()
             }
-            IconButton(symbol: "text.viewfinder", help: L("画像を切り抜いて翻訳(範囲を選んで撮る)")) {
+            IconButton(symbol: "text.viewfinder", help: L("画像を切り抜いて翻訳")) {
                 model.requestImageCapture?()
             }
             let empty = model.input.isEmpty && model.attachments.isEmpty
